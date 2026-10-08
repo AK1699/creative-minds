@@ -20,6 +20,17 @@
     "recurring_motifs": { "type": "array", "items": { "type": "string" }, "description": "Story-specific visual motifs to repeat across scenes" },
     "style_keywords": { "type": "array", "minItems": 3, "items": { "type": "string" }, "description": "Keywords every image prompt must include" },
     "negative_keywords": { "type": "array", "items": { "type": "string" }, "description": "What must never appear (e.g. speech bubbles, photorealism)" },
+    "direct_address": {
+      "type": "object",
+      "description": "Optional fourth-wall directive carried from the style preset. Present only for direct-address styles. When present, every scene must realise it (subject engages the viewer directly).",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "gaze": { "type": "string" },
+        "framing": { "type": "string" },
+        "performance": { "type": "string" },
+        "every_scene": { "type": "boolean" }
+      }
+    },
     "source_preset": { "type": "string" }
   }
 }

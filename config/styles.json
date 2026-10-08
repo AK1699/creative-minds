@@ -62,6 +62,23 @@
     "vintage-stop-motion": { "category": "classic-animation", "best_for": "Handmade cinematic feel", "medium": "stop-motion puppet photograph", "rendering": "physical puppet materials, visible seams and fabric weave, miniature set lighting", "palette_direction": "warm aged nostalgic tones", "paper_texture": "film grain over physical textures", "illustration_style": "vintage stop-motion film aesthetic" },
 
     "cinematic-photorealism": { "category": "cinematic", "best_for": "Real-world stories", "medium": "cinematic photograph", "rendering": "photorealistic detail, shallow depth of field, motivated practical lighting", "palette_direction": "naturalistic graded colour", "paper_texture": "clean digital cinema texture", "illustration_style": "contemporary cinema frame aesthetic" },
+    "cinematic-direct-address": {
+      "category": "cinematic",
+      "best_for": "Confessional, self-aware stories where the character breaks the fourth wall and confides straight to the audience — Fleabag-style intimacy",
+      "medium": "cinematic photograph",
+      "rendering": "naturalistic filmic rendering, shallow depth of field, soft motivated practical lighting, fine 35mm grain, true-to-life skin and texture",
+      "palette_direction": "muted cinematic colour grade, warm skin tones held against cooler surroundings",
+      "paper_texture": "subtle 35mm film grain, no paper texture",
+      "illustration_style": "live-action cinematic realism, not illustrated",
+      "direct_address": {
+        "enabled": true,
+        "gaze": "the subject looks straight down the lens and holds eye contact with the viewer, as if quietly confiding in them",
+        "framing": "eye-level, medium or close framing (centred or slightly off-centre) that places the viewer as the confidant; shallow focus isolating the subject while the world behind carries on, oblivious",
+        "performance": "micro-expressions aimed at the viewer — a flick of the eyes, a raised brow, the faintest knowing look — acknowledging the audience without caricature or comedy mugging",
+        "every_scene": true
+      },
+      "never": ["winking slapstick or mugging to camera", "pointing or gesturing at the lens", "replicating Deadpool or any recognisable copyrighted character"]
+    },
     "35mm-film-cinema": { "category": "cinematic", "best_for": "Nostalgia", "medium": "35mm film still", "rendering": "organic film grain, halation on highlights, gentle rolloff in shadows", "palette_direction": "warm film-stock colour with lifted blacks", "paper_texture": "35mm grain structure", "illustration_style": "analogue feature-film aesthetic" },
     "16mm-indie-film": { "category": "cinematic", "best_for": "Raw, emotional stories", "medium": "16mm film still", "rendering": "coarse grain, handheld framing, available-light imperfection", "palette_direction": "slightly desaturated naturalism", "paper_texture": "heavy 16mm grain with gate weave feel", "illustration_style": "independent film aesthetic" },
     "vintage-cinema": { "category": "cinematic", "best_for": "Period stories", "medium": "vintage film still", "rendering": "studio-era lighting, formal composition, soft lens character", "palette_direction": "aged print colours, faded dyes", "paper_texture": "archival print grain, subtle scratches", "illustration_style": "classic-era cinema aesthetic" },
