@@ -163,7 +163,9 @@ def load_style_library():
 
 def resolve_style(slug):
     """Layered merge: global defaults < category < style. 'never' lists are
-    concatenated. No slug -> the classic default preset (visual-style.json)."""
+    concatenated; a style's optional 'allow' list lifts inherited 'never'
+    entries (e.g. a handwritten-storybook style that wants text in the frame).
+    No slug -> the classic default preset (visual-style.json)."""
     if not slug:
         return load_json(ROOT / "config" / "visual-style.json")
     lib = load_style_library()
@@ -175,14 +177,19 @@ def resolve_style(slug):
             + "\nlist styles with: creative-minds styles")
     category = lib["categories"].get(style.get("category", ""), {})
     preset = dict(lib["defaults"])
+    allow = []
     for layer in (category, style):
         for key, value in layer.items():
             if key in ("label",):
                 continue
             if key == "never":
                 preset["never"] = preset.get("never", []) + value
+            elif key == "allow":
+                allow += value
             else:
                 preset[key] = value
+    if allow:
+        preset["never"] = [n for n in preset.get("never", []) if n not in allow]
     preset["name"] = slug
     return preset
 

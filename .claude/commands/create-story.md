@@ -18,7 +18,7 @@ steps in order:
    story), with the best fit first and marked "(Recommended)". Include the
    default `vintage-watercolor-storybook` only when it genuinely fits. The
    user can always answer "Other" with a different slug or ask to see more —
-   `bin/creative-minds styles` lists all 145.
+   `bin/creative-minds styles` lists all 147.
 
 3. Launch the pipeline in the background (it takes ~20–30 minutes):
    `bin/creative-minds story create --style <chosen-slug> --auto "<request>"`
