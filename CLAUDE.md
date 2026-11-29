@@ -137,11 +137,20 @@ owns the visual bible per the spec).
 engine per forge; `story create` freezes the resolved choice into
 `project.json` as `providers` + `stage_args` (plain CLI flags the orchestrator
 appends to each exec stage, so it stays forge-agnostic). Override per-create
-with `--engines <preset>` (`mock`/`real`) or individual `--voice/--music/--clip/
---renderer/--captions` flags; `creative-minds providers` lists the available
-engines. A selected engine that is not installed fails only its stage at run
-time with a clear capability-gap message (surfaced via stderr), never the
-create.
+with `--engines <preset>` (`mock`/`local`/`real`) or individual `--voice/--music/
+--clip/--renderer/--captions` flags; `creative-minds providers` lists the
+available engines. A selected engine that is not installed fails only its stage
+at run time with a clear capability-gap message (surfaced via stderr), never the
+create. Real engines live in per-forge 3.12 `.venv`s (PyTorch has no 3.15
+wheels) reached through each forge's `./vf` launcher; `<forge>/bootstrap.sh`
+sets each one up.
+
+**Engine status (verified on Apple Silicon M4 / 24 GB):** kokoro (voice),
+whisper (captions), remotion (renderer) all run real — use `--engines local`.
+acestep (music) installs and loads but the 3.5B model exceeds 24 GB RAM (MPS
+forces float32) and thrashes swap — it needs a CUDA GPU or a larger-RAM box;
+wan (clip) needs ComfyUI + Wan 2.2 weights and is impractical on Mac; qwen3 has
+no standalone CLI. Those three stay on mock/Ken-Burns here.
 
 ## Submodule hygiene
 
