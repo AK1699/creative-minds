@@ -1,0 +1,16 @@
+{
+  "_comment": "Default engine selection per forge, applied at `story create`. Per-create flags override these (--voice/--music/--clip/--renderer/--captions, or the --engines preset). Values must be valid provider names for each forge; an engine that is not installed fails that stage at run time with a clear capability-gap message, never at create time.",
+  "voice": { "provider": "mock", "voice": null },
+  "music": { "provider": "mock" },
+  "video": { "clip": "mock", "renderer": "ffmpeg", "captions": "mock" },
+  "presets": {
+    "mock": {
+      "voice": "mock", "music": "mock",
+      "clip": "mock", "renderer": "ffmpeg", "captions": "mock"
+    },
+    "real": {
+      "voice": "kokoro", "music": "acestep",
+      "clip": "wan", "renderer": "remotion", "captions": "whisper"
+    }
+  }
+}

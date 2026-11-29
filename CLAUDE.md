@@ -57,6 +57,9 @@ Every stage is resumable and individually re-runnable from disk state.
 
 ```bash
 bin/creative-minds story create --auto "a 60-second emotional story for Gen-Z"
+bin/creative-minds story create --engines real --auto "..."   # kokoro/acestep/wan/remotion/whisper
+bin/creative-minds story create --voice kokoro --renderer remotion "..."
+bin/creative-minds providers                      # list engines + presets + defaults
 bin/creative-minds story status STORY-0001
 bin/creative-minds story run STORY-0001          # resume pending stages
 bin/creative-minds story run-stage STORY-0001 story-draft   # rerun one stage
@@ -96,9 +99,49 @@ image-forge is active as deterministic Python (stage type `exec`, no headless
 Claude): package validation → authority check → scene-by-scene generation
 behind an ImageProvider abstraction (mock provider only so far) → output +
 continuity validation → per-scene regeneration → `images/manifest.json` +
-`reports/image-package.json` for voice/music/video-forge. voice/music/
-video-forge are empty stubs; visual-forge is dormant (story-forge owns the
-visual bible per the spec). No real image provider connected yet.
+`reports/image-package.json` for voice/music/video-forge.
+
+The full open-source pre-to-post pipeline is wired end to end, every new forge
+following image-forge's pattern — deterministic Python `exec` stages, a tool
+abstraction with an **offline mock provider** (runs today) plus **real
+open-source adapters gated on the engine being installed** (clear capability
+gaps, never crashes):
+
+- **voice-forge** (`generate-voice`): image-package captions → one narration
+  WAV per scene → `reports/voice-package.json`. Providers: `mock` (stdlib
+  silence), `kokoro` (Kokoro-82M), `qwen3` (Qwen3-TTS).
+- **music-forge** (`generate-music`): a mood brief derived deterministically
+  from the published package's visual bible → one score sized to the full
+  runtime → `reports/music-package.json`. Providers: `mock`, `acestep`
+  (ACE-Step 1.5).
+- **video-forge** (`compose-video`, terminal): three abstractions — ClipProvider
+  (`mock` ffmpeg Ken Burns / `wan` ComfyUI+Wan 2.2), captions (`mock` even-split
+  / `whisper` word timings → `captions.json` + `captions.srt`), Renderer
+  (`ffmpeg` concat+voice-bed+ducked-music+burned-captions / `remotion` the
+  verified scaffold in `video-forge/remotion/`, animated word captions). Writes
+  `video/final.mp4` + `reports/video-package.json`. ffmpeg is the one hard
+  runtime dependency; the ffmpeg renderer burns captions with the best strategy
+  available — `subtitles` (libass) → **Pillow PNG overlay** (works on any ffmpeg
+  with the `overlay` filter; needs `video-forge/.venv` via `./bootstrap.sh`) →
+  `drawtext` (libfreetype) → skip-with-warning. The orchestrator invokes the
+  `./vf` launcher, which prefers that venv and falls back to system python. The
+  `remotion` renderer stages assets into `remotion/public/` and `staticFile`s
+  them (Remotion rejects `file://`).
+
+Pipeline tail: `generate-images → generate-voice → generate-music →
+compose-video`. The mock path produces a real, watchable captioned MP4 offline
+today; no heavy models are connected yet. visual-forge is dormant (story-forge
+owns the visual bible per the spec).
+
+**Provider selection.** `config/providers.json` holds the machine default
+engine per forge; `story create` freezes the resolved choice into
+`project.json` as `providers` + `stage_args` (plain CLI flags the orchestrator
+appends to each exec stage, so it stays forge-agnostic). Override per-create
+with `--engines <preset>` (`mock`/`real`) or individual `--voice/--music/--clip/
+--renderer/--captions` flags; `creative-minds providers` lists the available
+engines. A selected engine that is not installed fails only its stage at run
+time with a clear capability-gap message (surfaced via stderr), never the
+create.
 
 ## Submodule hygiene
 

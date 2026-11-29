@@ -1,0 +1,36 @@
+{
+  "$id": "voice-package.schema.json",
+  "title": "Voice Forge package — the Voice Forge / downstream boundary contract",
+  "description": "reports/voice-package.json — per-scene narration audio produced from the image package captions. Self-contained for assembly: scene order, audio files, durations, sample rate. Consumed by video-forge.",
+  "type": "object",
+  "required": ["project_id", "story_id", "title", "generated", "provider", "model", "scene_count", "sample_rate", "status", "total_voice_seconds", "voices", "next_modules"],
+  "properties": {
+    "project_id": { "type": "string" },
+    "story_id": { "type": "string" },
+    "title": { "type": "string" },
+    "generated": { "type": "string" },
+    "provider": { "type": "string" },
+    "model": { "type": "string" },
+    "scene_count": { "type": "integer", "minimum": 1 },
+    "sample_rate": { "type": "integer", "minimum": 8000 },
+    "status": { "type": "string", "enum": ["pass", "fail"] },
+    "total_voice_seconds": { "type": "number", "exclusiveMinimum": 0 },
+    "voices": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["scene_id", "scene_number", "file", "caption", "duration_seconds", "status"],
+        "properties": {
+          "scene_id": { "type": "string" },
+          "scene_number": { "type": "integer", "minimum": 1 },
+          "file": { "type": "string", "description": "Project-relative WAV path" },
+          "caption": { "type": "string" },
+          "duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
+          "status": { "type": "string", "enum": ["pass", "fail"] }
+        }
+      }
+    },
+    "next_modules": { "type": "array", "items": { "type": "string" } }
+  }
+}

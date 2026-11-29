@@ -1,0 +1,23 @@
+{
+  "$id": "music-package.schema.json",
+  "title": "Music Forge package — the Music Forge / downstream boundary contract",
+  "description": "reports/music-package.json — a single continuous score sized to the full story runtime, with the derived mood brief that produced it. Consumed by video-forge.",
+  "type": "object",
+  "required": ["project_id", "story_id", "title", "generated", "provider", "model", "status", "file", "duration_seconds", "sample_rate", "mood", "next_modules"],
+  "properties": {
+    "project_id": { "type": "string" },
+    "story_id": { "type": "string" },
+    "title": { "type": "string" },
+    "generated": { "type": "string" },
+    "provider": { "type": "string" },
+    "model": { "type": "string" },
+    "status": { "type": "string", "enum": ["pass", "fail"] },
+    "file": { "type": "string", "description": "Project-relative WAV path" },
+    "duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
+    "sample_rate": { "type": "integer", "minimum": 8000 },
+    "mood": { "type": "string" },
+    "genre": { "type": "string" },
+    "prompt": { "type": "string", "description": "The text brief sent to the music model" },
+    "next_modules": { "type": "array", "items": { "type": "string" } }
+  }
+}

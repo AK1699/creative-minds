@@ -1,0 +1,45 @@
+{
+  "$id": "video-package.schema.json",
+  "title": "Video Forge package — the final post-production deliverable manifest",
+  "description": "reports/video-package.json — the terminal pipeline artifact. Describes the assembled MP4, the per-scene clips, the word-level caption timings, and the audio stems that fed the edit. This is the end of the pre-to-post pipeline.",
+  "type": "object",
+  "required": ["project_id", "story_id", "title", "generated", "status", "aspect_ratio", "duration_seconds", "final_video", "renderer", "clips", "audio", "next_modules"],
+  "properties": {
+    "project_id": { "type": "string" },
+    "story_id": { "type": "string" },
+    "title": { "type": "string" },
+    "generated": { "type": "string" },
+    "status": { "type": "string", "enum": ["pass", "fail"] },
+    "aspect_ratio": { "type": "string" },
+    "duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
+    "final_video": { "type": "string", "description": "Project-relative MP4 path" },
+    "renderer": { "type": "string", "description": "ffmpeg | remotion | motion-canvas" },
+    "captions_file": { "type": "string", "description": "Project-relative word-timing JSON (video/captions.json)" },
+    "clips": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["scene_id", "scene_number", "file", "duration_seconds", "source_image", "motion", "status"],
+        "properties": {
+          "scene_id": { "type": "string" },
+          "scene_number": { "type": "integer", "minimum": 1 },
+          "file": { "type": "string", "description": "Project-relative clip path" },
+          "duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
+          "source_image": { "type": "string" },
+          "motion": { "type": "string", "description": "image-to-video motion provider: wan2.2 | kenburns-mock" },
+          "status": { "type": "string", "enum": ["pass", "fail"] }
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "required": ["voice", "music"],
+      "properties": {
+        "voice": { "type": "string", "description": "Project-relative mixed voice path, or empty if none" },
+        "music": { "type": "string", "description": "Project-relative music path, or empty if none" }
+      }
+    },
+    "next_modules": { "type": "array", "items": { "type": "string" } }
+  }
+}
