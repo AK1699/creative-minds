@@ -172,6 +172,7 @@ PROVIDERS_CONFIG = ROOT / "config" / "providers.json"
 
 # Which project.json providers key feeds which stage, and as which flags.
 PROVIDER_STAGE_FLAGS = {
+    "generate-images": lambda p: ["--provider", p["image"]],
     "generate-voice": lambda p: (["--provider", p["voice"]]
                                  + (["--voice", p["voice_name"]] if p.get("voice_name") else [])),
     "generate-music": lambda p: ["--provider", p["music"]],
@@ -192,6 +193,7 @@ def resolve_providers(args):
     """Layered: config defaults < --engines preset < individual flags."""
     cfg = load_provider_defaults()
     chosen = {
+        "image": cfg.get("image", {}).get("provider", "mock"),
         "voice": cfg.get("voice", {}).get("provider", "mock"),
         "voice_name": cfg.get("voice", {}).get("voice"),
         "music": cfg.get("music", {}).get("provider", "mock"),
@@ -205,13 +207,13 @@ def resolve_providers(args):
             die(f"unknown engines preset '{args.engines}' "
                 f"(available: {', '.join(cfg.get('presets', {})) or 'none'})")
         chosen.update({k: preset[k] for k in
-                       ("voice", "music", "clip", "renderer", "captions") if k in preset})
-    for key in ("voice", "music", "clip", "renderer", "captions"):
+                       ("image", "voice", "music", "clip", "renderer", "captions") if k in preset})
+    for key in ("image", "voice", "music", "clip", "renderer", "captions"):
         if getattr(args, key, None):
             chosen[key] = getattr(args, key)
     if getattr(args, "voice_name", None):
         chosen["voice_name"] = args.voice_name
-    for role in ("voice", "music", "clip", "renderer", "captions"):
+    for role in ("image", "voice", "music", "clip", "renderer", "captions"):
         if chosen[role] not in AVAILABLE_ENGINES[role]:
             die(f"unknown {role} engine '{chosen[role]}' "
                 f"(available: {', '.join(AVAILABLE_ENGINES[role])})")
@@ -320,9 +322,9 @@ def cmd_create(args):
     }
     save_project(project)
     print(f"created {project_id}: {args.request}")
-    print(f"  engines: voice={providers['voice']} music={providers['music']} "
-          f"clip={providers['clip']} renderer={providers['renderer']} "
-          f"captions={providers['captions']}")
+    print(f"  engines: image={providers['image']} voice={providers['voice']} "
+          f"music={providers['music']} clip={providers['clip']} "
+          f"renderer={providers['renderer']} captions={providers['captions']}")
     if args.auto:
         run_pipeline(project_id)
     else:
@@ -718,8 +720,9 @@ def cmd_status(args):
 
 
 AVAILABLE_ENGINES = {
+    "image": ["mock", "flux"],
     "voice": ["mock", "kokoro", "qwen3"],
-    "music": ["mock", "acestep"],
+    "music": ["mock", "acestep", "musicgen"],
     "clip": ["mock", "wan"],
     "renderer": ["ffmpeg", "remotion"],
     "captions": ["mock", "whisper"],
@@ -789,6 +792,7 @@ def main():
     p.add_argument("--style", default=None, help="style slug from config/styles.json (see: creative-minds styles)")
     p.add_argument("--engines", default=None,
                    help="provider preset from config/providers.json (e.g. 'real', 'mock')")
+    p.add_argument("--image", default=None, help="image engine: mock|flux")
     p.add_argument("--voice", default=None, help="voice engine: mock|kokoro|qwen3")
     p.add_argument("--voice-name", dest="voice_name", default=None, help="provider-specific voice id")
     p.add_argument("--music", default=None, help="music engine: mock|acestep")
