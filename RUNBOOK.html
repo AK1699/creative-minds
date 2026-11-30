@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Creative Minds — Runbook</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--muted:#667085;--border:#e4e7ec;--code-bg:#f6f8fa;
+--accent:#2563eb;--th-bg:#f9fafb;--pre-bg:#1e293b;--pre-fg:#e2e8f0;}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#e6e6e6;--muted:#98a2b3;
+--border:#262b33;--code-bg:#1a1d23;--accent:#7aa2f7;--th-bg:#161a20;--pre-bg:#11151c;--pre-fg:#d7dde7;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+.wrap{max-width:860px;margin:0 auto;padding:48px 24px 96px;}
+h1{font-size:2.1rem;margin:.2em 0 .4em;letter-spacing:-.02em;}
+h2{font-size:1.5rem;margin:2em 0 .6em;padding-bottom:.3em;border-bottom:1px solid var(--border);letter-spacing:-.01em;}
+h3{font-size:1.18rem;margin:1.6em 0 .5em;}
+p{margin:.7em 0;} a{color:var(--accent);text-decoration:none;} a:hover{text-decoration:underline;}
+ul{margin:.6em 0;padding-left:1.4em;} li{margin:.25em 0;}
+code{background:var(--code-bg);border:1px solid var(--border);border-radius:5px;
+padding:.12em .4em;font:.86em "SF Mono",ui-monospace,Menlo,Consolas,monospace;}
+pre{background:var(--pre-bg);color:var(--pre-fg);border-radius:10px;padding:16px 18px;
+overflow-x:auto;margin:1em 0;line-height:1.5;}
+pre code{background:none;border:0;padding:0;color:inherit;font-size:.85rem;}
+hr{border:0;border-top:1px solid var(--border);margin:2.2em 0;}
+.tablewrap{overflow-x:auto;margin:1em 0;}
+table{border-collapse:collapse;width:100%;font-size:.92rem;}
+th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;vertical-align:top;}
+th{background:var(--th-bg);font-weight:600;} tbody tr:nth-child(even){background:var(--th-bg);}
+</style></head>
+<body><div class="wrap">
+<h1>Creative Minds — Runbook</h1>
+<p>End-to-end guide to building a story from a one-line brief through to an exported MP4, using the open-source pipeline:</p>
+<pre><code>  ── needs Claude ──┐┌────────────── no Claude (deterministic Python) ──────────────
+Script (Claude)      →  images   →  voice   →  music    →  motion + captions  →  final.mp4
+   story-forge          image-      voice-     music-       video-forge
+                        forge       forge      forge
+                        (flux)      (qwen3)    (musicgen)   (still + remotion)</code></pre>
+<p><strong>Two ways to run it:</strong></p>
+<ul><li><strong>With Claude</strong> — the full <code>bin/creative-minds story create</code> writes the story</li></ul>
+<p>  *and* generates all the media (§3). Story-forge's ~13 reasoning stages run as   headless <code>claude -p</code>.</p>
+<ul><li><strong>Without Claude</strong> — once the story-forge <strong>package</strong> exists, the four media</li></ul>
+<p>  forges are pure Python and need no Claude. Run <code>scripts/media-pipeline.sh</code>   (§3C) to go package → <code>final.mp4</code> offline.</p>
+<p>Everything runs <strong>locally</strong>. The only thing that reaches the network is the <code>claude</code> CLI (story-writing stages only) and, if you opt in, the one-time open-source model downloads for the real engines.</p>
+<hr>
+<h2>0. TL;DR</h2>
+<pre><code>cd /Applications/creative-minds
+
+# fastest path — mock media engines, runs offline in a few minutes:
+bin/creative-minds story create --auto "a 60-second emotional story about a daughter calling her father"
+
+# WITH CLAUDE — the fullest real stack that runs on this Mac:
+#   FLUX images · Qwen3 voice · MusicGen score · Remotion motion · whisper captions
+# (--engines local starts from flux+kokoro+remotion+whisper; the flags below
+#  swap in Qwen3 voice, MusicGen music, and Remotion-animated stills.)
+bin/creative-minds story create --auto \
+  --style handwritten-ink-storybook \
+  --engines local --voice qwen3 --voice-name ryan --music musicgen --clip still \
+  "&lt;your brief&gt;"
+
+# WITHOUT CLAUDE — media-only, on an already-created project (§3C):
+scripts/media-pipeline.sh STORY-0006</code></pre>
+<p>Your export lands at <code>projects/STORY-NNNN/video/final.mp4</code> (a 1080×1920 captioned MP4).</p>
+<hr>
+<h2>1. Prerequisites</h2>
+<div class="tablewrap"><table><thead><tr><th>Need</th><th>For</th><th>Check</th></tr></thead><tbody><tr><td><code>claude</code> CLI, authenticated</td><td>story-forge stages (headless reasoning)</td><td><code>command -v claude</code></td></tr><tr><td><code>ffmpeg</code> + <code>ffprobe</code></td><td>all video/audio assembly</td><td><code>ffmpeg -version</code></td></tr><tr><td>Python 3</td><td>the orchestrator (dependency-free)</td><td><code>python3 --version</code></td></tr><tr><td>Python 3.12 or 3.13</td><td><strong>real</strong> voice/music/whisper engines (PyTorch has no 3.15 wheels)</td><td><code>python3.12 --version</code></td></tr><tr><td>Node.js (<code>npx</code>)</td><td>the Remotion renderer</td><td><code>node --version</code></td></tr></tbody></table></div>
+<p>The mock pipeline needs only the first three. Real engines need 3.12 + the per-forge setup in §6.</p>
+<hr>
+<h2>2. One-time setup</h2>
+<h3>Mock path (works offline, no models)</h3>
+<p>Nothing to install beyond the prerequisites. Optionally enable nicer captions on a minimal ffmpeg build:</p>
+<pre><code>cd /Applications/creative-minds/video-forge &amp;&amp; ./bootstrap.sh    # Pillow + faster-whisper venv</code></pre>
+<h3>Real engines (opt-in, per forge)</h3>
+<pre><code>cd /Applications/creative-minds
+# images (FLUX.1-schnell) — needs a Python 3.12 venv + a one-time gated-HF accept:
+python3.12 -m venv image-forge/.venv-flux &amp;&amp; image-forge/.venv-flux/bin/pip install mflux
+image-forge/.venv-flux/bin/hf auth login     # after accepting FLUX.1-schnell on huggingface.co
+# voice (Qwen3-TTS, expressive) and music (MusicGen) via MLX:
+voice-forge/.venv/bin/pip install mlx-audio soundfile
+music-forge/.venv/bin/pip install mlx-audiocraft sentencepiece
+# the already-scripted ones:
+voice-forge/bootstrap.sh      # Kokoro-82M voice (+ espeak-ng)   — VERIFIED on this Mac
+video-forge/bootstrap.sh      # Pillow captions + faster-whisper — VERIFIED on this Mac
+(cd video-forge/remotion &amp;&amp; npm install)   # Remotion renderer   — VERIFIED on this Mac
+music-forge/bootstrap.sh      # ACE-Step — installs, but needs a GPU / &gt;24GB RAM to run</code></pre>
+<p>See §7 for what each one does, its download size, and the hardware limits.</p>
+<hr>
+<h2>3. Create and run a story</h2>
+<h3>A. One shot (create + run the whole pipeline)</h3>
+<pre><code>bin/creative-minds story create --auto "your brief here"</code></pre>
+<h3>B. Create first, run later</h3>
+<pre><code>bin/creative-minds story create "your brief here"      # prints the new STORY-NNNN id
+bin/creative-minds story run STORY-0004                # run all pending stages</code></pre>
+<p><strong>Input modes</strong> (auto-detected by the first stage):</p>
+<ul><li>*brief* — a short prompt: <code>"write about grief"</code></li><li>*premise/story* — a full narrative you pass is preserved, not reinvented.</li></ul>
+<p><strong>Pick a visual style</strong> (147 presets):</p>
+<pre><code>bin/creative-minds styles
+bin/creative-minds story create --auto --style watercolor-storybook "..."</code></pre>
+<p>The first run takes a few minutes — story-forge runs ~13 reasoning stages with quality gates and bounded rewrites before any media is generated.</p>
+<h3>C. Without Claude — media-only pipeline</h3>
+<p>The story-writing half needs <code>claude</code>; the media half does not. Once a project has a story-forge <strong>package</strong> (<code>projects/STORY-NNNN/reports/package.json</code>) — from an earlier <code>story create</code>, or hand-authored to the package schema — generate all the media with no Claude at all:</p>
+<pre><code># image → voice → music → motion MP4, offline. Defaults: flux qwen3 musicgen still remotion whisper
+scripts/media-pipeline.sh STORY-0006
+
+# override engines positionally: image voice music clip renderer captions
+scripts/media-pipeline.sh STORY-0006 mock mock mock mock ffmpeg mock   # all-mock, fastest
+VOICE_NAME=eric scripts/media-pipeline.sh STORY-0006                    # pick a Qwen3 speaker</code></pre>
+<p>Under the hood it just calls each forge directly (this *is* the no-Claude pipeline, if you prefer to run the steps by hand):</p>
+<pre><code>P=projects/STORY-0006
+(cd image-forge &amp;&amp; python3 -m imageforge run "$PWD/../$P" --provider flux)
+(cd voice-forge &amp;&amp; ./vf run --provider qwen3 --voice ryan "$PWD/../$P")
+(cd music-forge &amp;&amp; ./vf run --provider musicgen "$PWD/../$P")
+(cd video-forge &amp;&amp; ./vf run --clip still --renderer remotion --captions whisper "$PWD/../$P")</code></pre>
+<p>Equivalently, <code>bin/creative-minds story run-stage STORY-0006 &lt;stage&gt;</code> re-runs a single media stage (<code>generate-images</code>, <code>generate-voice</code>, <code>generate-music</code>, <code>compose-video</code>) using the engines frozen into <code>project.json</code> — also no Claude, since those four stages are <code>exec</code>, not <code>claude</code>, stages.</p>
+<hr>
+<h2>4. Choosing engines</h2>
+<pre><code>bin/creative-minds providers          # list engines, presets, and current defaults</code></pre>
+<p><strong>Presets</strong> (<code>--engines &lt;name&gt;</code>):</p>
+<div class="tablewrap"><table><thead><tr><th>Preset</th><th>image</th><th>voice</th><th>music</th><th>clip</th><th>renderer</th><th>captions</th><th>Notes</th></tr></thead><tbody><tr><td><code>mock</code> (default)</td><td>mock</td><td>mock</td><td>mock</td><td>mock</td><td>ffmpeg</td><td>mock</td><td>fully offline, fast</td></tr><tr><td><code>local</code></td><td>flux</td><td>kokoro</td><td>mock</td><td>mock</td><td>remotion</td><td>whisper</td><td><strong>best default that runs on this Mac</strong> ✅</td></tr><tr><td><code>real</code></td><td>flux</td><td>kokoro</td><td>acestep</td><td>wan</td><td>remotion</td><td>whisper</td><td>full stack — acestep/wan need a GPU/bigger box</td></tr></tbody></table></div>
+<p>The fullest Mac-capable stack isn't a single preset — start from <code>local</code> and swap in the better engines: <code>--voice qwen3 --voice-name ryan --music musicgen --clip still</code> (see the TL;DR).</p>
+<p><strong>Or mix individual engines</strong> (<code>--image --voice --voice-name --music --clip --renderer --captions</code>):</p>
+<pre><code>bin/creative-minds story create --auto --image flux --voice qwen3 --voice-name ryan \
+  --music musicgen --clip still --renderer remotion --captions whisper "..."</code></pre>
+<p>A selected engine that isn't installed fails <strong>only that stage</strong>, at run time, with a clear "install X" message — the rest of the pipeline is unaffected.</p>
+<p><strong>Verified engine status (Apple Silicon M4 / 24 GB):</strong></p>
+<ul><li>✅ <strong>flux</strong> (image, FLUX.1-schnell via mflux, q4) — real, ~10 GB peak, ~3 min/image.</li></ul>
+<p>  Apache-2.0, but the HF repo is <strong>gated</strong>: accept access once at   huggingface.co/black-forest-labs/FLUX.1-schnell and <code>hf auth login</code>.</p>
+<ul><li>✅ <strong>qwen3</strong> (voice, Qwen3-TTS-1.7B via mlx-audio) — real, warm, with emotion</li></ul>
+<p>  control via its <code>instruct</code>. Speakers: serena, vivian, uncle_fu, ryan, aiden,   ono_anna, sohee, eric, dylan.</p>
+<ul><li>✅ <strong>musicgen</strong> (music, MusicGen-small via mlx-audiocraft) — real score.</li></ul>
+<p>  NOTE: MusicGen weights are <strong>CC-BY-NC</strong> (non-commercial use only).</p>
+<ul><li>✅ <strong>still</strong> (clip) — passthrough that lets <code>remotion</code> animate the stills</li></ul>
+<p>  natively (Ken Burns + drift + paper dissolves). Pair with <code>--renderer remotion</code>.</p>
+<ul><li>✅ kokoro (voice), whisper (captions), remotion (renderer) — real, run fine.</li><li>⚠️ acestep (music) — installs and loads, but the 3.5B model exceeds 24 GB RAM</li></ul>
+<p>  and thrashes swap. Needs a CUDA GPU or a larger-RAM machine (use <code>musicgen</code>).</p>
+<ul><li>❌ wan (clip) — needs ComfyUI + Wan 2.2 weights; impractical on Mac (use <code>still</code> or <code>mock</code>).</li></ul>
+<hr>
+<h2>5. Monitor, resume, re-run</h2>
+<pre><code>bin/creative-minds story status STORY-0004      # per-stage state + engines in use
+bin/creative-minds story run STORY-0004         # resume from wherever it stopped
+bin/creative-minds story run-stage STORY-0004 compose-video   # re-run one stage
+bin/creative-minds validate STORY-0004 compose-video          # re-check a stage's output</code></pre>
+<p>Every stage is <strong>resumable from disk</strong> — if one fails or you Ctrl-C, <code>story run</code> picks up at the first unfinished stage. Stages have bounded retries, and a failed story-quality or scene-continuity gate triggers a bounded rewrite loop before the project is marked <code>needs_human</code>.</p>
+<p><strong>The 17 stages, in order:</strong></p>
+<pre><code>context-analyzer → creative-direction → concepts → select-concept →
+story-draft → story-critic → finalize → entity-bibles → visual-bible →
+scene-planning → scene-critic → image-prompts → package →
+generate-images → generate-voice → generate-music → compose-video</code></pre>
+<p>(<code>concepts</code>/<code>select-concept</code> are skipped when you supply a full story.)</p>
+<hr>
+<h2>6. Outputs — where everything lives</h2>
+<p>Per project under <code>projects/STORY-NNNN/</code>:</p>
+<div class="tablewrap"><table><thead><tr><th>Path</th><th>What</th></tr></thead><tbody><tr><td><code>video/final.mp4</code></td><td><strong>the export</strong> — 1080×1920 captioned MP4</td></tr><tr><td><code>video/captions.json</code> / <code>.srt</code></td><td>word-level caption timings</td></tr><tr><td><code>video/clips/scene-NNN.mp4</code></td><td>per-scene motion clips</td></tr><tr><td><code>audio/voice/scene-NNN.wav</code></td><td>per-scene narration</td></tr><tr><td><code>audio/music.wav</code></td><td>the score</td></tr><tr><td><code>images/scene-NNN.png</code></td><td>scene stills</td></tr><tr><td><code>story/final.json</code></td><td>the approved script</td></tr><tr><td><code>reports/*-package.json</code></td><td>the hand-off contracts between forges</td></tr><tr><td><code>project.json</code></td><td>the pipeline state machine (stages, attempts, engines)</td></tr></tbody></table></div>
+<hr>
+<h2>7. Real-engine setup details</h2>
+<p>Real engines live in a <strong>per-forge <code>.venv</code> built on Python 3.12</strong> (PyTorch has no 3.15 wheels), reached through each forge's <code>./vf</code> launcher. If the venv isn't there, the forge falls back to system python + the mock engine — so real setup is always optional and never breaks the mock path.</p>
+<div class="tablewrap"><table><thead><tr><th>Engine</th><th>Setup</th><th>First-run download</th><th>Hardware</th></tr></thead><tbody><tr><td>flux (image)</td><td><code>python3.12 -m venv image-forge/.venv-flux &amp;&amp; image-forge/.venv-flux/bin/pip install mflux</code>; accept the gated HF repo + <code>hf auth login</code></td><td>~31 GB FLUX.1-schnell</td><td>~10 GB peak at q4 ✅</td></tr><tr><td>qwen3 (voice)</td><td><code>voice-forge/.venv/bin/pip install mlx-audio soundfile</code></td><td>~1.5 GB (1.7B 6-bit)</td><td>CPU/MPS ✅</td></tr><tr><td>kokoro (voice)</td><td><code>voice-forge/bootstrap.sh</code></td><td>~330 MB model</td><td>runs on CPU/MPS ✅</td></tr><tr><td>musicgen (music)</td><td><code>music-forge/.venv/bin/pip install mlx-audiocraft sentencepiece</code></td><td>~2 GB MusicGen-small</td><td>CPU/MPS ✅ (CC-BY-NC)</td></tr><tr><td>whisper (captions)</td><td><code>video-forge/bootstrap.sh</code></td><td>~140 MB <code>base</code> model</td><td>CPU ✅</td></tr><tr><td>remotion (renderer)</td><td><code>cd video-forge/remotion &amp;&amp; npm install</code></td><td>~140 MB Chromium shell</td><td>✅</td></tr><tr><td>still (clip)</td><td>none (passthrough; use with remotion)</td><td>—</td><td>✅</td></tr><tr><td>acestep (music)</td><td><code>music-forge/bootstrap.sh</code></td><td>~3.5 GB checkpoint</td><td><strong>GPU or &gt;24 GB RAM</strong> ⚠️</td></tr><tr><td>wan (clip)</td><td>separate ComfyUI + Wan 2.2 workflow</td><td>tens of GB</td><td>GPU; impractical on Mac ❌</td></tr></tbody></table></div>
+<hr>
+<h2>8. Troubleshooting</h2>
+<p><strong><code>✗ provider 'kokoro' unavailable: ... pip install ...</code></strong> That engine isn't installed. Run the forge's <code>bootstrap.sh</code>, or drop back to <code>--voice mock</code> (etc.). Only that stage is affected.</p>
+<p><strong>Captions not burned (⚠ in compose-video output)</strong> Your ffmpeg lacks the text filters (libass/libfreetype). Fix: run <code>video-forge/bootstrap.sh</code> (adds a Pillow venv → captions burn via PNG overlay on any ffmpeg), or use <code>--renderer remotion</code>. Timings are always written to <code>video/captions.json</code> regardless.</p>
+<p><strong>whisper crashes with <code>open() got an unexpected keyword argument 'metadata_errors'</code></strong> PyAV too new for faster-whisper. Pinned by <code>bootstrap.sh</code>: <code>video-forge/.venv/bin/pip install --only-binary=av 'av==13.1.0'</code>.</p>
+<p><strong>Remotion: <code>Can only download URLs starting with http:// or https://</code></strong> Assets must be staged into <code>remotion/public/</code> — the renderer does this automatically. If you call Remotion by hand, copy clips/music into <code>video-forge/remotion/public/&lt;project&gt;/</code> and use <code>staticFile()</code>.</p>
+<p><strong><code>npm install</code> fails with <code>EACCES</code>/<code>EEXIST</code> in <code>~/.npm/_cacache</code></strong> Corrupted npm cache. Use a fresh one: <code>npm install --cache /tmp/npm-cache</code>.</p>
+<p><strong>ACE-Step killed with no error / machine swapping hard</strong> OOM — the 3.5B model exceeds 24 GB RAM. There's no fix on this hardware; use <code>--music mock</code> or run music-forge on a GPU box. If the Mac feels sluggish after an attempt, a reboot clears the swap.</p>
+<p><strong>A stage keeps failing validation</strong> <code>bin/creative-minds validate STORY-NNNN &lt;stage&gt;</code> shows the schema errors. Stages auto-retry twice with the errors fed back; persistent failure marks the project <code>needs_human</code> (see <code>story status</code>).</p>
+<hr>
+<h2>9. Command reference</h2>
+<pre><code>bin/creative-minds story create [--auto] [--style &lt;slug&gt;] [--engines &lt;preset&gt;]
+      [--image m] [--voice m] [--voice-name n] [--music m] [--clip m] [--renderer m] [--captions m] "&lt;brief&gt;"
+scripts/media-pipeline.sh &lt;id&gt; [image voice music clip renderer captions]   # no-Claude media pipeline
+bin/creative-minds story run &lt;id&gt;                 # run/resume pending stages
+bin/creative-minds story run-stage &lt;id&gt; &lt;stage&gt;   # (re)run one stage
+bin/creative-minds story status &lt;id&gt;              # pipeline state + engines
+bin/creative-minds validate &lt;id&gt; &lt;stage&gt;          # validate a stage's output
+bin/creative-minds modules                        # list discovered forges
+bin/creative-minds styles                         # list the 147 visual styles
+bin/creative-minds providers                      # list engines, presets, defaults</code></pre>
+<hr>
+<h3>Security / data note</h3>
+<p>Everything reads and writes only inside <code>projects/&lt;id&gt;/</code> and the forge directories. The mock pipeline makes no network calls; real engines download open-source model weights and run entirely on-device (nothing is uploaded). The <code>claude</code> CLI sends your brief/story text to Anthropic for the writing stages. No services are exposed and no authentication is created. Outputs are local MP4/WAV/JSON of your own story content.</p>
+</div></body></html>
