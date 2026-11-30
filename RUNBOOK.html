@@ -3,69 +3,96 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Creative Minds — Runbook</title>
 <style>
-:root{--bg:#ffffff;--fg:#1f2328;--muted:#656d76;--border:#d9dde3;--sidebar:#f7f8fa;
---code-bg:#f3f4f6;--pre-bg:#0d1117;--pre-fg:#e6edf3;--accent:#2563eb;--accent-soft:#e8f0fe;
---th-bg:#f4f6f8;--shadow:rgba(16,22,26,.06);}
-:root[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--border:#21262d;
---sidebar:#0b0e14;--code-bg:#161b22;--pre-bg:#010409;--pre-fg:#e6edf3;--accent:#539bf5;
---accent-soft:#132132;--th-bg:#11161d;--shadow:rgba(0,0,0,.4);}
-@media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0d1117;--fg:#e6edf3;
---muted:#8b949e;--border:#21262d;--sidebar:#0b0e14;--code-bg:#161b22;--pre-bg:#010409;
---pre-fg:#e6edf3;--accent:#539bf5;--accent-soft:#132132;--th-bg:#11161d;--shadow:rgba(0,0,0,.4);}}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--fg);
-font:15.5px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
-.topbar{position:sticky;top:0;z-index:30;height:56px;display:flex;align-items:center;gap:12px;
-padding:0 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);
-backdrop-filter:blur(8px);border-bottom:1px solid var(--border);}
-.topbar .brand{font-weight:700;letter-spacing:-.01em;}
-.topbar .brand span{color:var(--muted);font-weight:500;}
+:root{--bg:#ffffff;--bg-soft:#fbfbfd;--fg:#1c1e26;--muted:#6b7280;--border:#e8eaf0;
+--sidebar:#fafbfe;--code-bg:#eef1f8;--pre-bg:#0f1420;--pre-fg:#e7ecf5;--pre-bar:#1a2130;
+--accent:#6d5ef0;--accent-2:#9d6ef0;--accent-soft:#f0edff;--th-bg:#f6f7fb;
+--ok:#1a9c6b;--ok-bg:#e9f8f1;--warn:#c2410c;--warn-bg:#fdf1e7;--info:#2563c9;--info-bg:#eaf1fd;
+--shadow:0 1px 3px rgba(20,24,40,.06),0 8px 24px -12px rgba(20,24,40,.12);}
+:root[data-theme=dark]{--bg:#0c0e14;--bg-soft:#0f121a;--fg:#e9edf5;--muted:#8b93a7;
+--border:#20242f;--sidebar:#0a0c12;--code-bg:#1a1f2b;--pre-bg:#070a10;--pre-fg:#e9edf5;
+--pre-bar:#121722;--accent:#8b7cf6;--accent-2:#b18cf6;--accent-soft:#1a1830;--th-bg:#12161f;
+--ok:#4ade9a;--ok-bg:#10231c;--warn:#f59e6b;--warn-bg:#2a1a12;--info:#7aaaf5;--info-bg:#121e30;
+--shadow:0 1px 3px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.6);}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0c0e14;--bg-soft:#0f121a;
+--fg:#e9edf5;--muted:#8b93a7;--border:#20242f;--sidebar:#0a0c12;--code-bg:#1a1f2b;
+--pre-bg:#070a10;--pre-fg:#e9edf5;--pre-bar:#121722;--accent:#8b7cf6;--accent-2:#b18cf6;
+--accent-soft:#1a1830;--th-bg:#12161f;--ok:#4ade9a;--ok-bg:#10231c;--warn:#f59e6b;
+--warn-bg:#2a1a12;--info:#7aaaf5;--info-bg:#121e30;--shadow:0 1px 3px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.6);}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased;
+font:15.5px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+.topbar{position:sticky;top:0;z-index:30;height:58px;display:flex;align-items:center;gap:12px;
+padding:0 22px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);
+border-bottom:1px solid var(--border);}
+.topbar .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+box-shadow:0 2px 8px -2px var(--accent)}
+.topbar .brand{font-weight:700;letter-spacing:-.01em}.topbar .brand span{color:var(--muted);font-weight:500}
 .topbar .spacer{flex:1}
-.iconbtn{appearance:none;border:1px solid var(--border);background:var(--bg);color:var(--fg);
-border-radius:8px;height:34px;padding:0 10px;cursor:pointer;font-size:14px;display:inline-flex;
-align-items:center;gap:6px;}.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
+.iconbtn{appearance:none;border:1px solid var(--border);background:var(--bg-soft);color:var(--fg);
+border-radius:9px;height:34px;padding:0 12px;cursor:pointer;font-size:13.5px;display:inline-flex;
+align-items:center;gap:6px;transition:all .14s}.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
 #menu{display:none}
-.layout{display:grid;grid-template-columns:272px minmax(0,1fr);max-width:1180px;margin:0 auto;}
-.sidebar{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;
-padding:24px 14px 60px;border-right:1px solid var(--border);background:var(--sidebar);}
-.sidebar .toc-title{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
-padding:0 10px 8px;}
-.sidebar a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:7px;
-font-size:13.5px;line-height:1.35;border-left:2px solid transparent;}
-.sidebar a:hover{color:var(--fg);background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.sidebar a.toc-3{padding-left:22px;font-size:13px}
-.sidebar a.active{color:var(--accent);background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
-.content{min-width:0;padding:16px 48px 120px;}
-.content>*{max-width:820px}
-h1{font-size:2rem;margin:.4em 0 .5em;letter-spacing:-.02em}
-h2{font-size:1.45rem;margin:2.2em 0 .7em;padding-bottom:.3em;border-bottom:1px solid var(--border);letter-spacing:-.01em}
-h3{font-size:1.15rem;margin:1.8em 0 .5em}
-h1 .anchor,h2 .anchor,h3 .anchor{opacity:0;color:var(--muted);text-decoration:none;margin-left:.4em;font-weight:400}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1200px;margin:0 auto}
+.sidebar{position:sticky;top:58px;align-self:start;height:calc(100vh - 58px);overflow-y:auto;
+padding:26px 14px 60px;border-right:1px solid var(--border);background:var(--sidebar)}
+.sidebar .toc-title{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
+font-weight:600;padding:0 12px 10px}
+.sidebar a{display:block;color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:8px;
+font-size:13.5px;line-height:1.35;transition:all .12s}
+.sidebar a:hover{color:var(--fg);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.sidebar a.toc-3{padding-left:26px;font-size:13px}
+.sidebar a.active{color:var(--accent);background:var(--accent-soft);font-weight:600}
+.content{min-width:0;padding:8px 56px 120px}.content>*{max-width:830px}
+.hero{max-width:830px;margin:28px 0 8px;padding:32px 34px;border:1px solid var(--border);border-radius:18px;
+background:
+ radial-gradient(1200px 300px at -5% -40%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 60%),
+ radial-gradient(900px 260px at 105% -30%,color-mix(in srgb,var(--accent-2) 14%,transparent),transparent 55%),
+ var(--bg-soft);box-shadow:var(--shadow)}
+.hero h1{margin:0 0 .35em;font-size:2.15rem;letter-spacing:-.025em;line-height:1.12}
+.hero p{color:var(--muted);font-size:1.02rem;margin:.5em 0}
+.hero .codeblock{margin-top:1.1em}
+h1{font-size:2rem;letter-spacing:-.02em}
+h2{font-size:1.5rem;margin:2.4em 0 .7em;padding-bottom:.35em;letter-spacing:-.015em;
+border-bottom:1px solid var(--border);scroll-margin-top:76px}
+h3{font-size:1.16rem;margin:1.9em 0 .5em;letter-spacing:-.01em;scroll-margin-top:76px}
+h2 .anchor,h3 .anchor{opacity:0;color:var(--accent);text-decoration:none;margin-left:.4em;font-weight:500}
 h2:hover .anchor,h3:hover .anchor{opacity:1}
-p{margin:.75em 0}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-ul{margin:.6em 0;padding-left:1.35em}li{margin:.3em 0}
-code{background:var(--code-bg);border:1px solid var(--border);border-radius:5px;padding:.1em .38em;
-font:.85em "SF Mono",ui-monospace,Menlo,Consolas,monospace;}
-.codeblock{position:relative;margin:1.1em 0}
-.codeblock pre{background:var(--pre-bg);color:var(--pre-fg);border-radius:10px;padding:16px 18px;
-overflow-x:auto;margin:0;line-height:1.55;box-shadow:0 1px 3px var(--shadow)}
-.codeblock pre code{background:none;border:0;padding:0;color:inherit;font-size:.84rem}
-.copy{position:absolute;top:8px;right:8px;appearance:none;border:1px solid #30363d;background:#21262d;
-color:#c9d1d9;border-radius:6px;font-size:11.5px;padding:4px 9px;cursor:pointer;opacity:0;transition:opacity .12s}
-.codeblock:hover .copy{opacity:1}.copy:hover{background:#30363d}.copy.ok{color:#3fb950;border-color:#238636}
-hr{border:0;border-top:1px solid var(--border);margin:2.4em 0}
-.tablewrap{overflow-x:auto;margin:1.1em 0}
+p{margin:.78em 0}a{color:var(--accent);text-decoration:none;font-weight:500}a:hover{text-decoration:underline}
+ul{margin:.6em 0;padding-left:1.4em}li{margin:.32em 0}li::marker{color:var(--accent)}
+code{background:var(--code-bg);border-radius:6px;padding:.12em .42em;color:var(--fg);
+font:.85em "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.codeblock{margin:1.15em 0;border-radius:12px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--border)}
+.cb-bar{display:flex;align-items:center;gap:10px;background:var(--pre-bar);padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05)}
+.cb-dots{display:inline-flex;gap:6px}.cb-dots i{width:11px;height:11px;border-radius:50%;background:#ff5f57}
+.cb-dots i:nth-child(2){background:#febc2e}.cb-dots i:nth-child(3){background:#28c840}
+.cb-lang{color:#8b93a7;font:600 11px/1 "SF Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;flex:1}
+.copy{appearance:none;border:1px solid #2a3344;background:#1a2130;color:#c9d4e5;border-radius:7px;
+font-size:11.5px;padding:4px 10px;cursor:pointer;transition:all .12s}.copy:hover{background:#242e40;color:#fff}
+.copy.ok{color:#4ade9a;border-color:#1f7a52}
+.codeblock pre{background:var(--pre-bg);color:var(--pre-fg);padding:16px 18px;overflow-x:auto;margin:0;line-height:1.6}
+.codeblock pre code{background:none;border:0;padding:0;color:inherit;font-size:.845rem}
+.callout{margin:1.2em 0;padding:14px 18px;border-radius:12px;border:1px solid var(--border);
+border-left:4px solid var(--muted);background:var(--bg-soft)}
+.callout.ok{border-left-color:var(--ok);background:var(--ok-bg)}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.callout.info{border-left-color:var(--info);background:var(--info-bg)}
+hr{border:0;border-top:1px solid var(--border);margin:2.6em 0}
+.tablewrap{overflow-x:auto;margin:1.2em 0;border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
 table{border-collapse:collapse;width:100%;font-size:.9rem}
-th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;vertical-align:top}
-th{background:var(--th-bg);font-weight:600}tbody tr:nth-child(even){background:var(--th-bg)}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border)}
+th{background:var(--th-bg);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
+td{border-right:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+tr td:last-child,tr th:last-child{border-right:0}
+tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:var(--th-bg)}
 @media(max-width:900px){.layout{grid-template-columns:1fr}
-.sidebar{position:fixed;top:56px;left:0;width:280px;z-index:25;transform:translateX(-100%);
-transition:transform .2s;box-shadow:0 8px 30px var(--shadow)}
-.sidebar.open{transform:none}.content{padding:16px 22px 100px}#menu{display:inline-flex}}
+.sidebar{position:fixed;top:58px;left:0;width:284px;z-index:25;transform:translateX(-100%);
+transition:transform .22s;box-shadow:var(--shadow)}.sidebar.open{transform:none}
+.content{padding:8px 20px 100px}.hero{padding:26px 22px}#menu{display:inline-flex}}
 </style></head>
 <body>
 <header class="topbar">
 <button id="menu" class="iconbtn" aria-label="Menu">☰</button>
+<div class="logo"></div>
 <div class="brand">Creative Minds <span>· Runbook</span></div>
 <div class="spacer"></div>
 <button id="theme" class="iconbtn" aria-label="Toggle theme">◐ Theme</button>
@@ -90,22 +117,24 @@ transition:transform .2s;box-shadow:0 8px 30px var(--shadow)}
 <a class="toc-3" href="#security-data-note">Security / data note</a>
 </nav>
 <main class="content">
+<div class="hero">
 <h1 id="creative-minds-runbook">Creative Minds — Runbook<a class="anchor" href="#creative-minds-runbook" aria-hidden="true">#</a></h1>
 <p>End-to-end guide to building a story from a one-line brief through to an exported MP4, using the open-source pipeline:</p>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>  ── needs Claude ──┐┌────────────── no Claude (deterministic Python) ──────────────
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">text</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>  ── needs Claude ──┐┌────────────── no Claude (deterministic Python) ──────────────
 Script (Claude)      →  images   →  voice   →  music    →  motion + captions  →  final.mp4
    story-forge          image-      voice-     music-       video-forge
                         forge       forge      forge
                         (flux)      (qwen3)    (musicgen)   (still + remotion)</code></pre></div>
 <p><strong>Two ways to run it:</strong></p>
 <ul><li><strong>With Claude</strong> — the full <code>bin/creative-minds story create</code> writes the story</li></ul>
-<p>  *and* generates all the media (§3). Story-forge's ~13 reasoning stages run as   headless <code>claude -p</code>.</p>
+<p>  <em>and</em> generates all the media (§3). Story-forge's ~13 reasoning stages run as   headless <code>claude -p</code>.</p>
 <ul><li><strong>Without Claude</strong> — once the story-forge <strong>package</strong> exists, the four media</li></ul>
 <p>  forges are pure Python and need no Claude. Run <code>scripts/media-pipeline.sh</code>   (§3C) to go package → <code>final.mp4</code> offline.</p>
 <p>Everything runs <strong>locally</strong>. The only thing that reaches the network is the <code>claude</code> CLI (story-writing stages only) and, if you opt in, the one-time open-source model downloads for the real engines.</p>
 <hr>
+</div>
 <h2 id="0-tl-dr">0. TL;DR<a class="anchor" href="#0-tl-dr" aria-hidden="true">#</a></h2>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>cd /Applications/creative-minds
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>cd /Applications/creative-minds
 
 # fastest path — mock media engines, runs offline in a few minutes:
 bin/creative-minds story create --auto "a 60-second emotional story about a daughter calling her father"
@@ -130,9 +159,9 @@ scripts/media-pipeline.sh STORY-0006</code></pre></div>
 <h2 id="2-one-time-setup">2. One-time setup<a class="anchor" href="#2-one-time-setup" aria-hidden="true">#</a></h2>
 <h3 id="mock-path-works-offline-no-models">Mock path (works offline, no models)<a class="anchor" href="#mock-path-works-offline-no-models" aria-hidden="true">#</a></h3>
 <p>Nothing to install beyond the prerequisites. Optionally enable nicer captions on a minimal ffmpeg build:</p>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>cd /Applications/creative-minds/video-forge &amp;&amp; ./bootstrap.sh    # Pillow + faster-whisper venv</code></pre></div>
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>cd /Applications/creative-minds/video-forge &amp;&amp; ./bootstrap.sh    # Pillow + faster-whisper venv</code></pre></div>
 <h3 id="real-engines-opt-in-per-forge">Real engines (opt-in, per forge)<a class="anchor" href="#real-engines-opt-in-per-forge" aria-hidden="true">#</a></h3>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>cd /Applications/creative-minds
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>cd /Applications/creative-minds
 # images (FLUX.1-schnell) — needs a Python 3.12 venv + a one-time gated-HF accept:
 python3.12 -m venv image-forge/.venv-flux &amp;&amp; image-forge/.venv-flux/bin/pip install mflux
 image-forge/.venv-flux/bin/hf auth login     # after accepting FLUX.1-schnell on huggingface.co
@@ -148,27 +177,27 @@ music-forge/bootstrap.sh      # ACE-Step — installs, but needs a GPU / &gt;24G
 <hr>
 <h2 id="3-create-and-run-a-story">3. Create and run a story<a class="anchor" href="#3-create-and-run-a-story" aria-hidden="true">#</a></h2>
 <h3 id="a-one-shot-create-run-the-whole-pipeline">A. One shot (create + run the whole pipeline)<a class="anchor" href="#a-one-shot-create-run-the-whole-pipeline" aria-hidden="true">#</a></h3>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>bin/creative-minds story create --auto "your brief here"</code></pre></div>
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story create --auto "your brief here"</code></pre></div>
 <h3 id="b-create-first-run-later">B. Create first, run later<a class="anchor" href="#b-create-first-run-later" aria-hidden="true">#</a></h3>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>bin/creative-minds story create "your brief here"      # prints the new STORY-NNNN id
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story create "your brief here"      # prints the new STORY-NNNN id
 bin/creative-minds story run STORY-0004                # run all pending stages</code></pre></div>
 <p><strong>Input modes</strong> (auto-detected by the first stage):</p>
-<ul><li>*brief* — a short prompt: <code>"write about grief"</code></li><li>*premise/story* — a full narrative you pass is preserved, not reinvented.</li></ul>
+<ul><li><em>brief</em> — a short prompt: <code>"write about grief"</code></li><li><em>premise/story</em> — a full narrative you pass is preserved, not reinvented.</li></ul>
 <p><strong>Pick a visual style</strong> (147 presets):</p>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>bin/creative-minds styles
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds styles
 bin/creative-minds story create --auto --style watercolor-storybook "..."</code></pre></div>
 <p>The first run takes a few minutes — story-forge runs ~13 reasoning stages with quality gates and bounded rewrites before any media is generated.</p>
 <h3 id="c-without-claude-media-only-pipeline">C. Without Claude — media-only pipeline<a class="anchor" href="#c-without-claude-media-only-pipeline" aria-hidden="true">#</a></h3>
 <p>The story-writing half needs <code>claude</code>; the media half does not. Once a project has a story-forge <strong>package</strong> (<code>projects/STORY-NNNN/reports/package.json</code>) — from an earlier <code>story create</code>, or hand-authored to the package schema — generate all the media with no Claude at all:</p>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code># image → voice → music → motion MP4, offline.
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code># image → voice → music → motion MP4, offline.
 # Defaults: flux  qwen3  mock(music)  still  remotion  whisper  — same as --engines local.
 scripts/media-pipeline.sh STORY-0006
 
 # override engines positionally: image voice music clip renderer captions
 scripts/media-pipeline.sh STORY-0006 mock mock mock mock ffmpeg mock   # all-mock, fastest
 VOICE_NAME=eric scripts/media-pipeline.sh STORY-0006                    # pick a Qwen3 speaker</code></pre></div>
-<p>Under the hood it just calls each forge directly (this *is* the no-Claude pipeline, if you prefer to run the steps by hand):</p>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>P=projects/STORY-0006
+<p>Under the hood it just calls each forge directly (this <em>is</em> the no-Claude pipeline, if you prefer to run the steps by hand):</p>
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>P=projects/STORY-0006
 (cd image-forge &amp;&amp; python3 -m imageforge run "$PWD/../$P" --provider flux)
 (cd voice-forge &amp;&amp; ./vf run --provider qwen3 --voice ryan "$PWD/../$P")
 (cd music-forge &amp;&amp; ./vf run --provider musicgen "$PWD/../$P")
@@ -176,12 +205,12 @@ VOICE_NAME=eric scripts/media-pipeline.sh STORY-0006                    # pick a
 <p>Equivalently, <code>bin/creative-minds story run-stage STORY-0006 &lt;stage&gt;</code> re-runs a single media stage (<code>generate-images</code>, <code>generate-voice</code>, <code>generate-music</code>, <code>compose-video</code>) using the engines frozen into <code>project.json</code> — also no Claude, since those four stages are <code>exec</code>, not <code>claude</code>, stages.</p>
 <hr>
 <h2 id="4-choosing-engines">4. Choosing engines<a class="anchor" href="#4-choosing-engines" aria-hidden="true">#</a></h2>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>bin/creative-minds providers          # list engines, presets, and current defaults</code></pre></div>
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds providers          # list engines, presets, and current defaults</code></pre></div>
 <p><strong>Presets</strong> (<code>--engines &lt;name&gt;</code>):</p>
 <div class="tablewrap"><table><thead><tr><th>Preset</th><th>image</th><th>voice</th><th>music</th><th>clip</th><th>renderer</th><th>captions</th><th>Notes</th></tr></thead><tbody><tr><td><code>mock</code> (default)</td><td>mock</td><td>mock</td><td>mock</td><td>mock</td><td>ffmpeg</td><td>mock</td><td>fully offline, fast</td></tr><tr><td><code>local</code></td><td>flux</td><td>qwen3</td><td>mock</td><td>still</td><td>remotion</td><td>whisper</td><td><strong>best that runs on this Mac</strong> ✅ (same as <code>media-pipeline.sh</code> defaults)</td></tr><tr><td><code>real</code></td><td>flux</td><td>qwen3</td><td>acestep</td><td>wan</td><td>remotion</td><td>whisper</td><td>full stack — acestep/wan need a GPU/bigger box</td></tr></tbody></table></div>
 <p><code>--engines local</code> and <code>scripts/media-pipeline.sh</code> now use the <strong>same</strong> engines (flux · qwen3 · mock music · still · remotion · whisper), so the with-Claude and without-Claude paths produce media the same way. Add <code>--music musicgen</code> for a real score (CC-BY-NC, non-commercial), or <code>--voice-name &lt;speaker&gt;</code> to pick a Qwen3 voice.</p>
 <p><strong>Or mix individual engines</strong> (<code>--image --voice --voice-name --music --clip --renderer --captions</code>):</p>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>bin/creative-minds story create --auto --image flux --voice qwen3 --voice-name ryan \
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story create --auto --image flux --voice qwen3 --voice-name ryan \
   --music musicgen --clip still --renderer remotion --captions whisper "..."</code></pre></div>
 <p>A selected engine that isn't installed fails <strong>only that stage</strong>, at run time, with a clear "install X" message — the rest of the pipeline is unaffected.</p>
 <p><strong>Verified engine status (Apple Silicon M4 / 24 GB):</strong></p>
@@ -198,13 +227,13 @@ VOICE_NAME=eric scripts/media-pipeline.sh STORY-0006                    # pick a
 <ul><li>❌ wan (clip) — needs ComfyUI + Wan 2.2 weights; impractical on Mac (use <code>still</code> or <code>mock</code>).</li></ul>
 <hr>
 <h2 id="5-monitor-resume-re-run">5. Monitor, resume, re-run<a class="anchor" href="#5-monitor-resume-re-run" aria-hidden="true">#</a></h2>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>bin/creative-minds story status STORY-0004      # per-stage state + engines in use
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story status STORY-0004      # per-stage state + engines in use
 bin/creative-minds story run STORY-0004         # resume from wherever it stopped
 bin/creative-minds story run-stage STORY-0004 compose-video   # re-run one stage
 bin/creative-minds validate STORY-0004 compose-video          # re-check a stage's output</code></pre></div>
 <p>Every stage is <strong>resumable from disk</strong> — if one fails or you Ctrl-C, <code>story run</code> picks up at the first unfinished stage. Stages have bounded retries, and a failed story-quality or scene-continuity gate triggers a bounded rewrite loop before the project is marked <code>needs_human</code>.</p>
 <p><strong>The 17 stages, in order:</strong></p>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>context-analyzer → creative-direction → concepts → select-concept →
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">text</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>context-analyzer → creative-direction → concepts → select-concept →
 story-draft → story-critic → finalize → entity-bibles → visual-bible →
 scene-planning → scene-critic → image-prompts → package →
 generate-images → generate-voice → generate-music → compose-video</code></pre></div>
@@ -228,7 +257,7 @@ generate-images → generate-voice → generate-music → compose-video</code></
 <p><strong>A stage keeps failing validation</strong> <code>bin/creative-minds validate STORY-NNNN &lt;stage&gt;</code> shows the schema errors. Stages auto-retry twice with the errors fed back; persistent failure marks the project <code>needs_human</code> (see <code>story status</code>).</p>
 <hr>
 <h2 id="9-command-reference">9. Command reference<a class="anchor" href="#9-command-reference" aria-hidden="true">#</a></h2>
-<div class="codeblock"><button class="copy" aria-label="Copy">Copy</button><pre><code>bin/creative-minds story create [--auto] [--style &lt;slug&gt;] [--engines &lt;preset&gt;]
+<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story create [--auto] [--style &lt;slug&gt;] [--engines &lt;preset&gt;]
       [--image m] [--voice m] [--voice-name n] [--music m] [--clip m] [--renderer m] [--captions m] "&lt;brief&gt;"
 scripts/media-pipeline.sh &lt;id&gt; [image voice music clip renderer captions]   # no-Claude media pipeline
 bin/creative-minds story run &lt;id&gt;                 # run/resume pending stages
@@ -246,23 +275,18 @@ bin/creative-minds providers                      # list engines, presets, defau
 <script>
 const root=document.documentElement;
 const saved=localStorage.getItem('rb-theme');if(saved)root.setAttribute('data-theme',saved);
-function sysDark(){return matchMedia('(prefers-color-scheme:dark)').matches}
-document.getElementById('theme').onclick=()=>{
- const cur=root.getAttribute('data-theme')||(sysDark()?'dark':'light');
- const next=cur==='dark'?'light':'dark';root.setAttribute('data-theme',next);
- localStorage.setItem('rb-theme',next);};
+const sysDark=()=>matchMedia('(prefers-color-scheme:dark)').matches;
+document.getElementById('theme').onclick=()=>{const cur=root.getAttribute('data-theme')||(sysDark()?'dark':'light');
+const next=cur==='dark'?'light':'dark';root.setAttribute('data-theme',next);localStorage.setItem('rb-theme',next);};
 const sb=document.querySelector('.sidebar');
 document.getElementById('menu').onclick=()=>sb.classList.toggle('open');
 sb.addEventListener('click',e=>{if(e.target.tagName==='A')sb.classList.remove('open')});
-document.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{
- const t=b.parentElement.querySelector('code').innerText;
- navigator.clipboard.writeText(t).then(()=>{const o=b.textContent;b.textContent='Copied';
- b.classList.add('ok');setTimeout(()=>{b.textContent=o;b.classList.remove('ok')},1200)});});
-const links=[...document.querySelectorAll('.sidebar a')];
-const map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
-const spy=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
- links.forEach(l=>l.classList.remove('active'));const a=map.get(e.target.id);if(a)a.classList.add('active');}});},
- {rootMargin:'-64px 0px -75% 0px'});
+document.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{const t=b.closest('.codeblock').querySelector('code').innerText;
+navigator.clipboard.writeText(t).then(()=>{const o=b.textContent;b.textContent='Copied';b.classList.add('ok');
+setTimeout(()=>{b.textContent=o;b.classList.remove('ok')},1200)})});
+const links=[...document.querySelectorAll('.sidebar a')];const map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+const spy=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.remove('active'));
+const a=map.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-70px 0px -75% 0px'});
 document.querySelectorAll('h2[id],h3[id]').forEach(h=>spy.observe(h));
 </script>
 </body></html>
