@@ -50,11 +50,11 @@ bin/creative-minds story create --auto "a 60-second emotional story about a daug
 
 # WITH CLAUDE — the fullest real stack that runs on this Mac:
 #   FLUX images · Qwen3 voice · MusicGen score · Remotion motion · whisper captions
-# (--engines local starts from flux+kokoro+remotion+whisper; the flags below
-#  swap in Qwen3 voice, MusicGen music, and Remotion-animated stills.)
+# (--engines local already = flux + qwen3 + still + remotion + whisper; the two
+#  flags below pick the Qwen3 speaker and add a real MusicGen score.)
 bin/creative-minds story create --auto \
   --style handwritten-ink-storybook \
-  --engines local --voice qwen3 --voice-name ryan --music musicgen --clip still \
+  --engines local --voice-name ryan --music musicgen \
   "&lt;your brief&gt;"
 
 # WITHOUT CLAUDE — media-only, on an already-created project (§3C):
@@ -98,7 +98,8 @@ bin/creative-minds story create --auto --style watercolor-storybook "..."</code>
 <p>The first run takes a few minutes — story-forge runs ~13 reasoning stages with quality gates and bounded rewrites before any media is generated.</p>
 <h3>C. Without Claude — media-only pipeline</h3>
 <p>The story-writing half needs <code>claude</code>; the media half does not. Once a project has a story-forge <strong>package</strong> (<code>projects/STORY-NNNN/reports/package.json</code>) — from an earlier <code>story create</code>, or hand-authored to the package schema — generate all the media with no Claude at all:</p>
-<pre><code># image → voice → music → motion MP4, offline. Defaults: flux qwen3 musicgen still remotion whisper
+<pre><code># image → voice → music → motion MP4, offline.
+# Defaults: flux  qwen3  mock(music)  still  remotion  whisper  — same as --engines local.
 scripts/media-pipeline.sh STORY-0006
 
 # override engines positionally: image voice music clip renderer captions
@@ -115,8 +116,8 @@ VOICE_NAME=eric scripts/media-pipeline.sh STORY-0006                    # pick a
 <h2>4. Choosing engines</h2>
 <pre><code>bin/creative-minds providers          # list engines, presets, and current defaults</code></pre>
 <p><strong>Presets</strong> (<code>--engines &lt;name&gt;</code>):</p>
-<div class="tablewrap"><table><thead><tr><th>Preset</th><th>image</th><th>voice</th><th>music</th><th>clip</th><th>renderer</th><th>captions</th><th>Notes</th></tr></thead><tbody><tr><td><code>mock</code> (default)</td><td>mock</td><td>mock</td><td>mock</td><td>mock</td><td>ffmpeg</td><td>mock</td><td>fully offline, fast</td></tr><tr><td><code>local</code></td><td>flux</td><td>kokoro</td><td>mock</td><td>mock</td><td>remotion</td><td>whisper</td><td><strong>best default that runs on this Mac</strong> ✅</td></tr><tr><td><code>real</code></td><td>flux</td><td>kokoro</td><td>acestep</td><td>wan</td><td>remotion</td><td>whisper</td><td>full stack — acestep/wan need a GPU/bigger box</td></tr></tbody></table></div>
-<p>The fullest Mac-capable stack isn't a single preset — start from <code>local</code> and swap in the better engines: <code>--voice qwen3 --voice-name ryan --music musicgen --clip still</code> (see the TL;DR).</p>
+<div class="tablewrap"><table><thead><tr><th>Preset</th><th>image</th><th>voice</th><th>music</th><th>clip</th><th>renderer</th><th>captions</th><th>Notes</th></tr></thead><tbody><tr><td><code>mock</code> (default)</td><td>mock</td><td>mock</td><td>mock</td><td>mock</td><td>ffmpeg</td><td>mock</td><td>fully offline, fast</td></tr><tr><td><code>local</code></td><td>flux</td><td>qwen3</td><td>mock</td><td>still</td><td>remotion</td><td>whisper</td><td><strong>best that runs on this Mac</strong> ✅ (same as <code>media-pipeline.sh</code> defaults)</td></tr><tr><td><code>real</code></td><td>flux</td><td>qwen3</td><td>acestep</td><td>wan</td><td>remotion</td><td>whisper</td><td>full stack — acestep/wan need a GPU/bigger box</td></tr></tbody></table></div>
+<p><code>--engines local</code> and <code>scripts/media-pipeline.sh</code> now use the <strong>same</strong> engines (flux · qwen3 · mock music · still · remotion · whisper), so the with-Claude and without-Claude paths produce media the same way. Add <code>--music musicgen</code> for a real score (CC-BY-NC, non-commercial), or <code>--voice-name &lt;speaker&gt;</code> to pick a Qwen3 voice.</p>
 <p><strong>Or mix individual engines</strong> (<code>--image --voice --voice-name --music --clip --renderer --captions</code>):</p>
 <pre><code>bin/creative-minds story create --auto --image flux --voice qwen3 --voice-name ryan \
   --music musicgen --clip still --renderer remotion --captions whisper "..."</code></pre>

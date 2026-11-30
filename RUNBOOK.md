@@ -35,11 +35,11 @@ bin/creative-minds story create --auto "a 60-second emotional story about a daug
 
 # WITH CLAUDE — the fullest real stack that runs on this Mac:
 #   FLUX images · Qwen3 voice · MusicGen score · Remotion motion · whisper captions
-# (--engines local starts from flux+kokoro+remotion+whisper; the flags below
-#  swap in Qwen3 voice, MusicGen music, and Remotion-animated stills.)
+# (--engines local already = flux + qwen3 + still + remotion + whisper; the two
+#  flags below pick the Qwen3 speaker and add a real MusicGen score.)
 bin/creative-minds story create --auto \
   --style handwritten-ink-storybook \
-  --engines local --voice qwen3 --voice-name ryan --music musicgen --clip still \
+  --engines local --voice-name ryan --music musicgen \
   "<your brief>"
 
 # WITHOUT CLAUDE — media-only, on an already-created project (§3C):
@@ -129,7 +129,8 @@ an earlier `story create`, or hand-authored to the package schema — generate a
 the media with no Claude at all:
 
 ```bash
-# image → voice → music → motion MP4, offline. Defaults: flux qwen3 musicgen still remotion whisper
+# image → voice → music → motion MP4, offline.
+# Defaults: flux  qwen3  mock(music)  still  remotion  whisper  — same as --engines local.
 scripts/media-pipeline.sh STORY-0006
 
 # override engines positionally: image voice music clip renderer captions
@@ -166,12 +167,14 @@ bin/creative-minds providers          # list engines, presets, and current defau
 | Preset | image | voice | music | clip | renderer | captions | Notes |
 |---|---|---|---|---|---|---|---|
 | `mock` (default) | mock | mock | mock | mock | ffmpeg | mock | fully offline, fast |
-| `local` | flux | kokoro | mock | mock | remotion | whisper | **best default that runs on this Mac** ✅ |
-| `real` | flux | kokoro | acestep | wan | remotion | whisper | full stack — acestep/wan need a GPU/bigger box |
+| `local` | flux | qwen3 | mock | still | remotion | whisper | **best that runs on this Mac** ✅ (same as `media-pipeline.sh` defaults) |
+| `real` | flux | qwen3 | acestep | wan | remotion | whisper | full stack — acestep/wan need a GPU/bigger box |
 
-The fullest Mac-capable stack isn't a single preset — start from `local` and
-swap in the better engines: `--voice qwen3 --voice-name ryan --music musicgen
---clip still` (see the TL;DR).
+`--engines local` and `scripts/media-pipeline.sh` now use the **same** engines
+(flux · qwen3 · mock music · still · remotion · whisper), so the with-Claude and
+without-Claude paths produce media the same way. Add `--music musicgen` for a
+real score (CC-BY-NC, non-commercial), or `--voice-name <speaker>` to pick a
+Qwen3 voice.
 
 **Or mix individual engines** (`--image --voice --voice-name --music --clip --renderer --captions`):
 ```bash

@@ -18,7 +18,8 @@
 #   $1 project   STORY-NNNN id or absolute path   (required)
 #   $2 image     flux                             (mock | flux)
 #   $3 voice     qwen3                            (mock | kokoro | qwen3)
-#   $4 music     musicgen                         (mock | musicgen | acestep)
+#   $4 music     mock                             (mock | musicgen | acestep)
+#                (musicgen is opt-in: its weights are CC-BY-NC, non-commercial)
 #   $5 clip      still                            (mock | still | wan)
 #   $6 renderer  remotion                         (ffmpeg | remotion)
 #   $7 captions  whisper                          (mock | whisper)
@@ -41,7 +42,7 @@ esac
 
 IMAGE="${2:-flux}"
 VOICE="${3:-qwen3}"
-MUSIC="${4:-musicgen}"
+MUSIC="${4:-mock}"
 CLIP="${5:-still}"
 RENDERER="${6:-remotion}"
 CAPTIONS="${7:-whisper}"

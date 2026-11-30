@@ -11,13 +11,13 @@
       "clip": "mock", "renderer": "ffmpeg", "captions": "mock"
     },
     "local": {
-      "_note": "Best real stack that runs on Apple Silicon: real FLUX images + real voice + whisper captions + Remotion edit. Music stays mock by default (MusicGen is CC-BY-NC — opt in with --music musicgen); clip stays Ken Burns (wan needs more hardware).",
-      "image": "flux", "voice": "kokoro", "music": "mock",
-      "clip": "mock", "renderer": "remotion", "captions": "whisper"
+      "_note": "Best real stack that runs on Apple Silicon: real FLUX images + expressive Qwen3-TTS voice + whisper captions + Remotion-animated stills. Music stays mock by default (MusicGen is CC-BY-NC — opt in with --music musicgen). Matches scripts/media-pipeline.sh defaults.",
+      "image": "flux", "voice": "qwen3", "music": "mock",
+      "clip": "still", "renderer": "remotion", "captions": "whisper"
     },
     "real": {
       "_note": "Full open-source stack — needs a CUDA GPU / larger-RAM machine for acestep and a ComfyUI+Wan 2.2 setup for wan.",
-      "image": "flux", "voice": "kokoro", "music": "acestep",
+      "image": "flux", "voice": "qwen3", "music": "acestep",
       "clip": "wan", "renderer": "remotion", "captions": "whisper"
     }
   }
