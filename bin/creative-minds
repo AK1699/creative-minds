@@ -723,7 +723,7 @@ AVAILABLE_ENGINES = {
     "image": ["mock", "flux"],
     "voice": ["mock", "kokoro", "qwen3"],
     "music": ["mock", "acestep", "musicgen"],
-    "clip": ["mock", "wan"],
+    "clip": ["mock", "still", "wan"],
     "renderer": ["ffmpeg", "remotion"],
     "captions": ["mock", "whisper"],
 }
