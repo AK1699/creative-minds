@@ -14,7 +14,7 @@ state — never creative implementation. Do not duplicate forge logic here.
                     │   Orchestrator  │   bin/creative-minds (deterministic Python)
                     └────────┬────────┘
                              │
-                    Claude Code runtime    (stages run as claude -p in each module)
+              Claude Code runtime / local LLM    (story stages pick an engine)
                              │
          ┌───────────────────┼───────────────────┐
          ↓                   ↓                   ↓
@@ -133,11 +133,30 @@ compose-video`. The mock path produces a real, watchable captioned MP4 offline
 today; no heavy models are connected yet. visual-forge is dormant (story-forge
 owns the visual bible per the spec).
 
+**story-forge is Claude-optional.** Like every other forge, its 13 creative
+stages are now `type: exec` behind a provider abstraction — a single generic
+adapter (`story-forge/sf` → `sf_engine.py`, stdlib-only) drives them all,
+looking each stage's contract up from `module.json`. The `story` engine picks
+how the reasoning happens: `claude` (headless `claude -p`, the default —
+behaviour unchanged), `ollama` (a fully Claude-free local LLM via a running
+`ollama serve`; `--story-model` selects the tag, default `llama3.1`), or `mock`
+(offline schema-shaped stubs). The adapter assembles each prompt from the
+stage's existing command `.md` + declared input files + `story-forge/CLAUDE.md`
+as the creative system prompt, and writes a `{"files": {...}}` envelope that it
+splits into the declared outputs. Because exec stages couldn't previously
+receive the retry feedback, the orchestrator now also hands validation errors
+to exec stages via `CM_STAGE_ERRORS`, so the Ollama engine self-corrects on
+retry (verified: an 8B model fixing a schema miss on attempt 2). **Quality
+note:** a local 8B concentrates its quality cost in `story-draft` and the
+critics — expect more rewrite rounds than Claude; bump the model (e.g.
+`--story-model qwen2.5:14b`) for those if gates stall.
+
 **Provider selection.** `config/providers.json` holds the machine default
 engine per forge; `story create` freezes the resolved choice into
 `project.json` as `providers` + `stage_args` (plain CLI flags the orchestrator
 appends to each exec stage, so it stays forge-agnostic). Override per-create
-with `--engines <preset>` (`mock`/`local`/`real`) or individual `--voice/--music/
+with `--engines <preset>` (`mock`/`local`/`real` — `mock` and `local` are now
+fully Claude-free) or individual `--story/--story-model/--voice/--music/
 --clip/--renderer/--captions` flags; `creative-minds providers` lists the
 available engines. A selected engine that is not installed fails only its stage
 at run time with a clear capability-gap message (surfaced via stderr), never the

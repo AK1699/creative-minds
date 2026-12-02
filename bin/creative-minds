@@ -18,6 +18,7 @@ Usage:
 import argparse
 import datetime
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -171,6 +172,18 @@ STORY_PIPELINE = [
 PROVIDERS_CONFIG = ROOT / "config" / "providers.json"
 
 # Which project.json providers key feeds which stage, and as which flags.
+# story-forge's creative stages all take the same story-engine selection.
+STORY_STAGE_IDS = [
+    "context-analyzer", "creative-direction", "concepts", "select-concept",
+    "story-draft", "story-critic", "story-rewrite", "entity-bibles",
+    "visual-bible", "scene-planning", "scene-critic", "scene-fix", "image-prompts",
+]
+
+
+def _story_flags(p):
+    return ["--engine", p["story"], "--story-model", p["story_model"]]
+
+
 PROVIDER_STAGE_FLAGS = {
     "generate-images": lambda p: ["--provider", p["image"]],
     "generate-voice": lambda p: (["--provider", p["voice"]]
@@ -178,13 +191,15 @@ PROVIDER_STAGE_FLAGS = {
     "generate-music": lambda p: ["--provider", p["music"]],
     "compose-video": lambda p: ["--clip", p["clip"], "--renderer", p["renderer"],
                                 "--captions", p["captions"]],
+    **{sid: _story_flags for sid in STORY_STAGE_IDS},
 }
 
 
 def load_provider_defaults():
     if PROVIDERS_CONFIG.exists():
         return load_json(PROVIDERS_CONFIG)
-    return {"voice": {"provider": "mock"}, "music": {"provider": "mock"},
+    return {"story": {"engine": "claude", "model": "llama3.1"},
+            "voice": {"provider": "mock"}, "music": {"provider": "mock"},
             "video": {"clip": "mock", "renderer": "ffmpeg", "captions": "mock"},
             "presets": {}}
 
@@ -193,6 +208,8 @@ def resolve_providers(args):
     """Layered: config defaults < --engines preset < individual flags."""
     cfg = load_provider_defaults()
     chosen = {
+        "story": cfg.get("story", {}).get("engine", "claude"),
+        "story_model": cfg.get("story", {}).get("model", "llama3.1"),
         "image": cfg.get("image", {}).get("provider", "mock"),
         "voice": cfg.get("voice", {}).get("provider", "mock"),
         "voice_name": cfg.get("voice", {}).get("voice"),
@@ -207,13 +224,15 @@ def resolve_providers(args):
             die(f"unknown engines preset '{args.engines}' "
                 f"(available: {', '.join(cfg.get('presets', {})) or 'none'})")
         chosen.update({k: preset[k] for k in
-                       ("image", "voice", "music", "clip", "renderer", "captions") if k in preset})
-    for key in ("image", "voice", "music", "clip", "renderer", "captions"):
+                       ("story", "image", "voice", "music", "clip", "renderer", "captions") if k in preset})
+    for key in ("story", "image", "voice", "music", "clip", "renderer", "captions"):
         if getattr(args, key, None):
             chosen[key] = getattr(args, key)
+    if getattr(args, "story_model", None):
+        chosen["story_model"] = args.story_model
     if getattr(args, "voice_name", None):
         chosen["voice_name"] = args.voice_name
-    for role in ("image", "voice", "music", "clip", "renderer", "captions"):
+    for role in ("story", "image", "voice", "music", "clip", "renderer", "captions"):
         if chosen[role] not in AVAILABLE_ENGINES[role]:
             die(f"unknown {role} engine '{chosen[role]}' "
                 f"(available: {', '.join(AVAILABLE_ENGINES[role])})")
@@ -322,7 +341,9 @@ def cmd_create(args):
     }
     save_project(project)
     print(f"created {project_id}: {args.request}")
-    print(f"  engines: image={providers['image']} voice={providers['voice']} "
+    story_label = providers["story"] + (f":{providers['story_model']}"
+                                        if providers["story"] == "ollama" else "")
+    print(f"  engines: story={story_label} image={providers['image']} voice={providers['voice']} "
           f"music={providers['music']} clip={providers['clip']} "
           f"renderer={providers['renderer']} captions={providers['captions']}")
     if args.auto:
@@ -339,10 +360,16 @@ def invoke_module_stage(module, stage_def, pdir, extra_context="", stage_args=No
     """Run one creative stage headlessly in the module's own directory.
     stage_args (exec stages only) are provider-selection flags inserted before
     the project path, e.g. ['--provider', 'kokoro']."""
+    env = dict(os.environ)
     if stage_def.get("type") == "exec":
         cmd = (shlex.split(stage_def["command"]) + (stage_args or [])
                + [str(pdir.resolve())])
         label = " ".join([stage_def["command"]] + (stage_args or []))
+        # exec stages can't receive the retry feedback in a prompt; hand it to
+        # them out of band so a provider (e.g. the Ollama story engine) can
+        # self-correct on the next attempt.
+        if extra_context:
+            env["CM_STAGE_ERRORS"] = extra_context
     else:
         prompt = f"{stage_def['command']} {pdir.resolve()}"
         if extra_context:
@@ -353,7 +380,7 @@ def invoke_module_stage(module, stage_def, pdir, extra_context="", stage_args=No
     started = time.monotonic()
     print(f"  → {label}  (in {module['name']}/)  started at {now()}", flush=True)
     proc = subprocess.Popen(
-        cmd, cwd=module["_dir"],
+        cmd, cwd=module["_dir"], env=env,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
     )
     next_beat = HEARTBEAT_SECONDS
@@ -709,7 +736,10 @@ def cmd_status(args):
     print(f"request: {project['request']}")
     pv = project.get("providers")
     if pv:
-        print(f"engines: voice={pv['voice']} music={pv['music']} clip={pv['clip']} "
+        story_label = pv.get("story", "claude") + (f":{pv.get('story_model')}"
+                                                   if pv.get("story") == "ollama" else "")
+        print(f"engines: story={story_label} image={pv.get('image', 'mock')} "
+              f"voice={pv['voice']} music={pv['music']} clip={pv['clip']} "
               f"renderer={pv['renderer']} captions={pv['captions']}")
     for s in project["stages"]:
         mark = {"passed": "✓", "failed": "✗", "running": "…", "pending": "·", "skipped": "−"}[s["status"]]
@@ -720,6 +750,7 @@ def cmd_status(args):
 
 
 AVAILABLE_ENGINES = {
+    "story": ["claude", "ollama", "mock"],
     "image": ["mock", "flux"],
     "voice": ["mock", "kokoro", "qwen3"],
     "music": ["mock", "acestep", "musicgen"],
@@ -732,7 +763,9 @@ AVAILABLE_ENGINES = {
 def cmd_providers(_args):
     cfg = load_provider_defaults()
     print("defaults (config/providers.json):")
-    print(f"  voice={cfg.get('voice', {}).get('provider')}  "
+    print(f"  story={cfg.get('story', {}).get('engine')}  "
+          f"image={cfg.get('image', {}).get('provider')}  "
+          f"voice={cfg.get('voice', {}).get('provider')}  "
           f"music={cfg.get('music', {}).get('provider')}  "
           f"clip={cfg.get('video', {}).get('clip')}  "
           f"renderer={cfg.get('video', {}).get('renderer')}  "
@@ -744,7 +777,8 @@ def cmd_providers(_args):
     if presets:
         print("\npresets (--engines <name>):")
         for name, p in presets.items():
-            print(f"  {name:<6} " + " ".join(f"{k}={v}" for k, v in p.items()))
+            print(f"  {name:<6} " + " ".join(f"{k}={v}" for k, v in p.items()
+                                              if not k.startswith("_")))
     print("\nexample: creative-minds story create --engines real \"...\"")
     print("         creative-minds story create --voice kokoro --music acestep \"...\"")
 
@@ -792,6 +826,9 @@ def main():
     p.add_argument("--style", default=None, help="style slug from config/styles.json (see: creative-minds styles)")
     p.add_argument("--engines", default=None,
                    help="provider preset from config/providers.json (e.g. 'real', 'mock')")
+    p.add_argument("--story", default=None, help="story reasoning engine: claude|ollama|mock")
+    p.add_argument("--story-model", dest="story_model", default=None,
+                   help="ollama model for story stages (e.g. llama3.1, mistral, qwen2.5:14b)")
     p.add_argument("--image", default=None, help="image engine: mock|flux")
     p.add_argument("--voice", default=None, help="voice engine: mock|kokoro|qwen3")
     p.add_argument("--voice-name", dest="voice_name", default=None, help="provider-specific voice id")
