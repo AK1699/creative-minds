@@ -33,7 +33,7 @@ PROJECTS_DIR = ROOT / "projects"
 MAX_STAGE_ATTEMPTS = 2     # invalid-output retries per stage
 MAX_REWRITE_ROUNDS = 2     # story-critic fail -> rewrite loops per project
 MAX_SCENE_FIX_ROUNDS = 2   # scene-critic fail -> per-scene regeneration loops
-CLAUDE_TIMEOUT = 1800      # seconds per headless stage invocation
+CLAUDE_TIMEOUT = int(os.environ.get("CM_STAGE_TIMEOUT", "1800"))  # seconds per stage; raise for slow stages (e.g. the ComfyUI detailer: CM_STAGE_TIMEOUT=5400)
 HEARTBEAT_SECONDS = 60     # progress line printed while a stage runs
 
 
