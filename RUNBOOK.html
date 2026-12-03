@@ -1,292 +1,213 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creative Minds — Runbook</title>
 <style>
-:root{--bg:#ffffff;--bg-soft:#fbfbfd;--fg:#1c1e26;--muted:#6b7280;--border:#e8eaf0;
---sidebar:#fafbfe;--code-bg:#eef1f8;--pre-bg:#0f1420;--pre-fg:#e7ecf5;--pre-bar:#1a2130;
---accent:#6d5ef0;--accent-2:#9d6ef0;--accent-soft:#f0edff;--th-bg:#f6f7fb;
---ok:#1a9c6b;--ok-bg:#e9f8f1;--warn:#c2410c;--warn-bg:#fdf1e7;--info:#2563c9;--info-bg:#eaf1fd;
---shadow:0 1px 3px rgba(20,24,40,.06),0 8px 24px -12px rgba(20,24,40,.12);}
-:root[data-theme=dark]{--bg:#0c0e14;--bg-soft:#0f121a;--fg:#e9edf5;--muted:#8b93a7;
---border:#20242f;--sidebar:#0a0c12;--code-bg:#1a1f2b;--pre-bg:#070a10;--pre-fg:#e9edf5;
---pre-bar:#121722;--accent:#8b7cf6;--accent-2:#b18cf6;--accent-soft:#1a1830;--th-bg:#12161f;
---ok:#4ade9a;--ok-bg:#10231c;--warn:#f59e6b;--warn-bg:#2a1a12;--info:#7aaaf5;--info-bg:#121e30;
---shadow:0 1px 3px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.6);}
-@media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0c0e14;--bg-soft:#0f121a;
---fg:#e9edf5;--muted:#8b93a7;--border:#20242f;--sidebar:#0a0c12;--code-bg:#1a1f2b;
---pre-bg:#070a10;--pre-fg:#e9edf5;--pre-bar:#121722;--accent:#8b7cf6;--accent-2:#b18cf6;
---accent-soft:#1a1830;--th-bg:#12161f;--ok:#4ade9a;--ok-bg:#10231c;--warn:#f59e6b;
---warn-bg:#2a1a12;--info:#7aaaf5;--info-bg:#121e30;--shadow:0 1px 3px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.6);}}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased;
-font:15.5px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
-.topbar{position:sticky;top:0;z-index:30;height:58px;display:flex;align-items:center;gap:12px;
-padding:0 22px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);
-border-bottom:1px solid var(--border);}
-.topbar .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
-box-shadow:0 2px 8px -2px var(--accent)}
-.topbar .brand{font-weight:700;letter-spacing:-.01em}.topbar .brand span{color:var(--muted);font-weight:500}
-.topbar .spacer{flex:1}
-.iconbtn{appearance:none;border:1px solid var(--border);background:var(--bg-soft);color:var(--fg);
-border-radius:9px;height:34px;padding:0 12px;cursor:pointer;font-size:13.5px;display:inline-flex;
-align-items:center;gap:6px;transition:all .14s}.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
-#menu{display:none}
-.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1200px;margin:0 auto}
-.sidebar{position:sticky;top:58px;align-self:start;height:calc(100vh - 58px);overflow-y:auto;
-padding:26px 14px 60px;border-right:1px solid var(--border);background:var(--sidebar)}
-.sidebar .toc-title{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
-font-weight:600;padding:0 12px 10px}
-.sidebar a{display:block;color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:8px;
-font-size:13.5px;line-height:1.35;transition:all .12s}
-.sidebar a:hover{color:var(--fg);background:color-mix(in srgb,var(--accent) 9%,transparent)}
-.sidebar a.toc-3{padding-left:26px;font-size:13px}
-.sidebar a.active{color:var(--accent);background:var(--accent-soft);font-weight:600}
-.content{min-width:0;padding:8px 56px 120px}.content>*{max-width:830px}
-.hero{max-width:830px;margin:28px 0 8px;padding:32px 34px;border:1px solid var(--border);border-radius:18px;
-background:
- radial-gradient(1200px 300px at -5% -40%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 60%),
- radial-gradient(900px 260px at 105% -30%,color-mix(in srgb,var(--accent-2) 14%,transparent),transparent 55%),
- var(--bg-soft);box-shadow:var(--shadow)}
-.hero h1{margin:0 0 .35em;font-size:2.15rem;letter-spacing:-.025em;line-height:1.12}
-.hero p{color:var(--muted);font-size:1.02rem;margin:.5em 0}
-.hero .codeblock{margin-top:1.1em}
-h1{font-size:2rem;letter-spacing:-.02em}
-h2{font-size:1.5rem;margin:2.4em 0 .7em;padding-bottom:.35em;letter-spacing:-.015em;
-border-bottom:1px solid var(--border);scroll-margin-top:76px}
-h3{font-size:1.16rem;margin:1.9em 0 .5em;letter-spacing:-.01em;scroll-margin-top:76px}
-h2 .anchor,h3 .anchor{opacity:0;color:var(--accent);text-decoration:none;margin-left:.4em;font-weight:500}
-h2:hover .anchor,h3:hover .anchor{opacity:1}
-p{margin:.78em 0}a{color:var(--accent);text-decoration:none;font-weight:500}a:hover{text-decoration:underline}
-ul{margin:.6em 0;padding-left:1.4em}li{margin:.32em 0}li::marker{color:var(--accent)}
-code{background:var(--code-bg);border-radius:6px;padding:.12em .42em;color:var(--fg);
-font:.85em "SF Mono",ui-monospace,Menlo,Consolas,monospace}
-.codeblock{margin:1.15em 0;border-radius:12px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--border)}
-.cb-bar{display:flex;align-items:center;gap:10px;background:var(--pre-bar);padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05)}
-.cb-dots{display:inline-flex;gap:6px}.cb-dots i{width:11px;height:11px;border-radius:50%;background:#ff5f57}
-.cb-dots i:nth-child(2){background:#febc2e}.cb-dots i:nth-child(3){background:#28c840}
-.cb-lang{color:#8b93a7;font:600 11px/1 "SF Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;flex:1}
-.copy{appearance:none;border:1px solid #2a3344;background:#1a2130;color:#c9d4e5;border-radius:7px;
-font-size:11.5px;padding:4px 10px;cursor:pointer;transition:all .12s}.copy:hover{background:#242e40;color:#fff}
-.copy.ok{color:#4ade9a;border-color:#1f7a52}
-.codeblock pre{background:var(--pre-bg);color:var(--pre-fg);padding:16px 18px;overflow-x:auto;margin:0;line-height:1.6}
-.codeblock pre code{background:none;border:0;padding:0;color:inherit;font-size:.845rem}
-.callout{margin:1.2em 0;padding:14px 18px;border-radius:12px;border:1px solid var(--border);
-border-left:4px solid var(--muted);background:var(--bg-soft)}
-.callout.ok{border-left-color:var(--ok);background:var(--ok-bg)}
-.callout.warn{border-left-color:var(--warn);background:var(--warn-bg)}
-.callout.info{border-left-color:var(--info);background:var(--info-bg)}
-hr{border:0;border-top:1px solid var(--border);margin:2.6em 0}
-.tablewrap{overflow-x:auto;margin:1.2em 0;border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
-table{border-collapse:collapse;width:100%;font-size:.9rem}
-th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border)}
-th{background:var(--th-bg);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
-td{border-right:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
-tr td:last-child,tr th:last-child{border-right:0}
-tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:var(--th-bg)}
-@media(max-width:900px){.layout{grid-template-columns:1fr}
-.sidebar{position:fixed;top:58px;left:0;width:284px;z-index:25;transform:translateX(-100%);
-transition:transform .22s;box-shadow:var(--shadow)}.sidebar.open{transform:none}
-.content{padding:8px 20px 100px}.hero{padding:26px 22px}#menu{display:inline-flex}}
-</style></head>
+  :root{
+    --bg:#faf8f3; --panel:#fff; --ink:#2b2621; --muted:#6b6256; --line:#e7e0d4;
+    --accent:#8a5a2b; --accent-soft:#f2ead9; --code-bg:#f4efe6; --code-ink:#3a332b;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#17150f; --panel:#201d16; --ink:#ece6da; --muted:#a79e8c; --line:#322d22;
+      --accent:#d6a46a; --accent-soft:#2a2418; --code-bg:#1b1812; --code-ink:#d8cfbe;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px; margin:0 auto; padding:48px 22px 80px}
+  header{border-bottom:1px solid var(--line); padding-bottom:22px; margin-bottom:30px}
+  h1{font-size:30px; margin:0 0 6px; letter-spacing:-.01em}
+  .sub{color:var(--muted); font-size:15px}
+  h2{font-size:21px; margin:40px 0 12px; padding-top:8px}
+  h2 .n{color:var(--accent); font-variant-numeric:tabular-nums}
+  h3{font-size:15px; margin:20px 0 8px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
+  p{margin:10px 0} a{color:var(--accent)}
+  code{background:var(--code-bg); color:var(--code-ink); padding:.12em .4em; border-radius:5px;
+    font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  pre{background:var(--code-bg); color:var(--code-ink); padding:16px 18px; border-radius:10px;
+    overflow-x:auto; border:1px solid var(--line); margin:14px 0}
+  pre code{background:none; padding:0; font-size:12.5px}
+  .cmt{color:var(--muted)}
+  table{width:100%; border-collapse:collapse; margin:16px 0; font-size:14px; display:block; overflow-x:auto}
+  th,td{text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.05em}
+  tr:last-child td{border-bottom:none}
+  .pill{display:inline-block; background:var(--accent-soft); color:var(--accent);
+    border-radius:999px; padding:2px 11px; font-size:12.5px; font-weight:600; margin-bottom:10px}
+  .flow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; color:var(--muted); font-size:14px;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-top:16px}
+  .flow b{color:var(--ink)} .flow .arrow{color:var(--accent)}
+  .note{background:var(--accent-soft); border-left:3px solid var(--accent); border-radius:0 8px 8px 0;
+    padding:12px 16px; margin:16px 0; font-size:14px}
+  footer{margin-top:48px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:13px}
+</style>
+</head>
 <body>
-<header class="topbar">
-<button id="menu" class="iconbtn" aria-label="Menu">☰</button>
-<div class="logo"></div>
-<div class="brand">Creative Minds <span>· Runbook</span></div>
-<div class="spacer"></div>
-<button id="theme" class="iconbtn" aria-label="Toggle theme">◐ Theme</button>
+<div class="wrap">
+
+<header>
+  <div class="pill">Local · Claude-optional · M4 / 24 GB</div>
+  <h1>Creative Minds — Runbook</h1>
+  <div class="sub">From a one-line brief to an exported MP4, fully on this machine.</div>
+  <div class="flow">
+    <b>story</b><span class="cmt">(Ollama | Claude)</span><span class="arrow">→</span>
+    <b>images</b><span class="cmt">(ComfyUI)</span><span class="arrow">→</span>
+    <b>voice</b><span class="cmt">(Kokoro)</span><span class="arrow">→</span>
+    <b>music + SFX</b><span class="cmt">(MusicGen/AudioGen)</span><span class="arrow">→</span>
+    <b>video</b><span class="cmt">(Remotion)</span>
+  </div>
 </header>
-<div class="layout">
-<nav class="sidebar"><div class="toc-title">On this page</div>
-<a class="toc-2" href="#0-tl-dr">0. TL;DR</a>
-<a class="toc-2" href="#1-prerequisites">1. Prerequisites</a>
-<a class="toc-2" href="#2-one-time-setup">2. One-time setup</a>
-<a class="toc-3" href="#mock-path-works-offline-no-models">Mock path (works offline, no models)</a>
-<a class="toc-3" href="#real-engines-opt-in-per-forge">Real engines (opt-in, per forge)</a>
-<a class="toc-2" href="#3-create-and-run-a-story">3. Create and run a story</a>
-<a class="toc-3" href="#a-one-shot-create-run-the-whole-pipeline">A. One shot (create + run the whole pipeline)</a>
-<a class="toc-3" href="#b-create-first-run-later">B. Create first, run later</a>
-<a class="toc-3" href="#c-without-claude-media-only-pipeline">C. Without Claude — media-only pipeline</a>
-<a class="toc-2" href="#4-choosing-engines">4. Choosing engines</a>
-<a class="toc-2" href="#5-monitor-resume-re-run">5. Monitor, resume, re-run</a>
-<a class="toc-2" href="#6-outputs-where-everything-lives">6. Outputs — where everything lives</a>
-<a class="toc-2" href="#7-real-engine-setup-details">7. Real-engine setup details</a>
-<a class="toc-2" href="#8-troubleshooting">8. Troubleshooting</a>
-<a class="toc-2" href="#9-command-reference">9. Command reference</a>
-<a class="toc-3" href="#security-data-note">Security / data note</a>
-</nav>
-<main class="content">
-<div class="hero">
-<h1 id="creative-minds-runbook">Creative Minds — Runbook<a class="anchor" href="#creative-minds-runbook" aria-hidden="true">#</a></h1>
-<p>End-to-end guide to building a story from a one-line brief through to an exported MP4, using the open-source pipeline:</p>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">text</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>  ── needs Claude ──┐┌────────────── no Claude (deterministic Python) ──────────────
-Script (Claude)      →  images   →  voice   →  music    →  motion + captions  →  final.mp4
-   story-forge          image-      voice-     music-       video-forge
-                        forge       forge      forge
-                        (flux)      (qwen3)    (musicgen)   (still + remotion)</code></pre></div>
-<p><strong>Two ways to run it:</strong></p>
-<ul><li><strong>With Claude</strong> — the full <code>bin/creative-minds story create</code> writes the story</li></ul>
-<p>  <em>and</em> generates all the media (§3). Story-forge's ~13 reasoning stages run as   headless <code>claude -p</code>.</p>
-<ul><li><strong>Without Claude</strong> — once the story-forge <strong>package</strong> exists, the four media</li></ul>
-<p>  forges are pure Python and need no Claude. Run <code>scripts/media-pipeline.sh</code>   (§3C) to go package → <code>final.mp4</code> offline.</p>
-<p>Everything runs <strong>locally</strong>. The only thing that reaches the network is the <code>claude</code> CLI (story-writing stages only) and, if you opt in, the one-time open-source model downloads for the real engines.</p>
-<hr>
-</div>
-<h2 id="0-tl-dr">0. TL;DR<a class="anchor" href="#0-tl-dr" aria-hidden="true">#</a></h2>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>cd /Applications/creative-minds
 
-# fastest path — mock media engines, runs offline in a few minutes:
-bin/creative-minds story create --auto "a 60-second emotional story about a daughter calling her father"
+<h2><span class="n">0.</span> TL;DR</h2>
+<pre><code><span class="cmt"># fastest — mock media, offline, minutes (structure only):</span>
+bin/creative-minds story create --engines mock --auto "a 30s story about rain"
 
-# WITH CLAUDE — the fullest real stack that runs on this Mac:
-#   FLUX images · Qwen3 voice · MusicGen score · Remotion motion · whisper captions
-# (--engines local already = flux + qwen3 + still + remotion + whisper; the two
-#  flags below pick the Qwen3 speaker and add a real MusicGen score.)
-bin/creative-minds story create --auto \
-  --style handwritten-ink-storybook \
-  --engines local --voice-name ryan --music musicgen \
-  "&lt;your brief&gt;"
+<span class="cmt"># FULLY LOCAL, NO CLAUDE — the real stack that runs on this Mac:</span>
+export COMFYUI_CKPT="sd_xl_base_1.0.safetensors" COMFYUI_PIXELS=524288
+bin/creative-minds story create --engines local \
+  --story-model qwen2.5:14b --voice kokoro --music musicgen \
+  --auto "a 30-second emotional story about &lt;your idea&gt;"
 
-# WITHOUT CLAUDE — media-only, on an already-created project (§3C):
-scripts/media-pipeline.sh STORY-0006</code></pre></div>
-<p>Your export lands at <code>projects/STORY-NNNN/video/final.mp4</code> (a 1080×1920 captioned MP4).</p>
-<hr>
-<h2 id="1-prerequisites">1. Prerequisites<a class="anchor" href="#1-prerequisites" aria-hidden="true">#</a></h2>
-<div class="tablewrap"><table><thead><tr><th>Need</th><th>For</th><th>Check</th></tr></thead><tbody><tr><td><code>claude</code> CLI, authenticated</td><td>story-forge stages (headless reasoning)</td><td><code>command -v claude</code></td></tr><tr><td><code>ffmpeg</code> + <code>ffprobe</code></td><td>all video/audio assembly</td><td><code>ffmpeg -version</code></td></tr><tr><td>Python 3</td><td>the orchestrator (dependency-free)</td><td><code>python3 --version</code></td></tr><tr><td>Python 3.12 or 3.13</td><td><strong>real</strong> voice/music/whisper engines (PyTorch has no 3.15 wheels)</td><td><code>python3.12 --version</code></td></tr><tr><td>Node.js (<code>npx</code>)</td><td>the Remotion renderer</td><td><code>node --version</code></td></tr></tbody></table></div>
-<p>The mock pipeline needs only the first three. Real engines need 3.12 + the per-forge setup in §6.</p>
-<hr>
-<h2 id="2-one-time-setup">2. One-time setup<a class="anchor" href="#2-one-time-setup" aria-hidden="true">#</a></h2>
-<h3 id="mock-path-works-offline-no-models">Mock path (works offline, no models)<a class="anchor" href="#mock-path-works-offline-no-models" aria-hidden="true">#</a></h3>
-<p>Nothing to install beyond the prerequisites. Optionally enable nicer captions on a minimal ffmpeg build:</p>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>cd /Applications/creative-minds/video-forge &amp;&amp; ./bootstrap.sh    # Pillow + faster-whisper venv</code></pre></div>
-<h3 id="real-engines-opt-in-per-forge">Real engines (opt-in, per forge)<a class="anchor" href="#real-engines-opt-in-per-forge" aria-hidden="true">#</a></h3>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>cd /Applications/creative-minds
-# images (FLUX.1-schnell) — needs a Python 3.12 venv + a one-time gated-HF accept:
-python3.12 -m venv image-forge/.venv-flux &amp;&amp; image-forge/.venv-flux/bin/pip install mflux
-image-forge/.venv-flux/bin/hf auth login     # after accepting FLUX.1-schnell on huggingface.co
-# voice (Qwen3-TTS, expressive) and music (MusicGen) via MLX:
-voice-forge/.venv/bin/pip install mlx-audio soundfile
-music-forge/.venv/bin/pip install mlx-audiocraft sentencepiece
-# the already-scripted ones:
-voice-forge/bootstrap.sh      # Kokoro-82M voice (+ espeak-ng)   — VERIFIED on this Mac
-video-forge/bootstrap.sh      # Pillow captions + faster-whisper — VERIFIED on this Mac
-(cd video-forge/remotion &amp;&amp; npm install)   # Remotion renderer   — VERIFIED on this Mac
-music-forge/bootstrap.sh      # ACE-Step — installs, but needs a GPU / &gt;24GB RAM to run</code></pre></div>
-<p>See §7 for what each one does, its download size, and the hardware limits.</p>
-<hr>
-<h2 id="3-create-and-run-a-story">3. Create and run a story<a class="anchor" href="#3-create-and-run-a-story" aria-hidden="true">#</a></h2>
-<h3 id="a-one-shot-create-run-the-whole-pipeline">A. One shot (create + run the whole pipeline)<a class="anchor" href="#a-one-shot-create-run-the-whole-pipeline" aria-hidden="true">#</a></h3>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story create --auto "your brief here"</code></pre></div>
-<h3 id="b-create-first-run-later">B. Create first, run later<a class="anchor" href="#b-create-first-run-later" aria-hidden="true">#</a></h3>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story create "your brief here"      # prints the new STORY-NNNN id
-bin/creative-minds story run STORY-0004                # run all pending stages</code></pre></div>
-<p><strong>Input modes</strong> (auto-detected by the first stage):</p>
-<ul><li><em>brief</em> — a short prompt: <code>"write about grief"</code></li><li><em>premise/story</em> — a full narrative you pass is preserved, not reinvented.</li></ul>
-<p><strong>Pick a visual style</strong> (147 presets):</p>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds styles
-bin/creative-minds story create --auto --style watercolor-storybook "..."</code></pre></div>
-<p>The first run takes a few minutes — story-forge runs ~13 reasoning stages with quality gates and bounded rewrites before any media is generated.</p>
-<h3 id="c-without-claude-media-only-pipeline">C. Without Claude — media-only pipeline<a class="anchor" href="#c-without-claude-media-only-pipeline" aria-hidden="true">#</a></h3>
-<p>The story-writing half needs <code>claude</code>; the media half does not. Once a project has a story-forge <strong>package</strong> (<code>projects/STORY-NNNN/reports/package.json</code>) — from an earlier <code>story create</code>, or hand-authored to the package schema — generate all the media with no Claude at all:</p>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code># image → voice → music → motion MP4, offline.
-# Defaults: flux  qwen3  mock(music)  still  remotion  whisper  — same as --engines local.
-scripts/media-pipeline.sh STORY-0006
+<span class="cmt"># WITH CLAUDE for the writing (faster, higher story quality):</span>
+bin/creative-minds story create --engines local --story claude \
+  --voice kokoro --music musicgen --auto "..."</code></pre>
 
-# override engines positionally: image voice music clip renderer captions
-scripts/media-pipeline.sh STORY-0006 mock mock mock mock ffmpeg mock   # all-mock, fastest
-VOICE_NAME=eric scripts/media-pipeline.sh STORY-0006                    # pick a Qwen3 speaker</code></pre></div>
-<p>Under the hood it just calls each forge directly (this <em>is</em> the no-Claude pipeline, if you prefer to run the steps by hand):</p>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>P=projects/STORY-0006
-(cd image-forge &amp;&amp; python3 -m imageforge run "$PWD/../$P" --provider flux)
-(cd voice-forge &amp;&amp; ./vf run --provider qwen3 --voice ryan "$PWD/../$P")
-(cd music-forge &amp;&amp; ./vf run --provider musicgen "$PWD/../$P")
-(cd video-forge &amp;&amp; ./vf run --clip still --renderer remotion --captions whisper "$PWD/../$P")</code></pre></div>
-<p>Equivalently, <code>bin/creative-minds story run-stage STORY-0006 &lt;stage&gt;</code> re-runs a single media stage (<code>generate-images</code>, <code>generate-voice</code>, <code>generate-music</code>, <code>compose-video</code>) using the engines frozen into <code>project.json</code> — also no Claude, since those four stages are <code>exec</code>, not <code>claude</code>, stages.</p>
-<hr>
-<h2 id="4-choosing-engines">4. Choosing engines<a class="anchor" href="#4-choosing-engines" aria-hidden="true">#</a></h2>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds providers          # list engines, presets, and current defaults</code></pre></div>
-<p><strong>Presets</strong> (<code>--engines &lt;name&gt;</code>):</p>
-<div class="tablewrap"><table><thead><tr><th>Preset</th><th>image</th><th>voice</th><th>music</th><th>clip</th><th>renderer</th><th>captions</th><th>Notes</th></tr></thead><tbody><tr><td><code>mock</code> (default)</td><td>mock</td><td>mock</td><td>mock</td><td>mock</td><td>ffmpeg</td><td>mock</td><td>fully offline, fast</td></tr><tr><td><code>local</code></td><td>flux</td><td>qwen3</td><td>mock</td><td>still</td><td>remotion</td><td>whisper</td><td><strong>best that runs on this Mac</strong> ✅ (same as <code>media-pipeline.sh</code> defaults)</td></tr><tr><td><code>real</code></td><td>flux</td><td>qwen3</td><td>acestep</td><td>wan</td><td>remotion</td><td>whisper</td><td>full stack — acestep/wan need a GPU/bigger box</td></tr></tbody></table></div>
-<p><code>--engines local</code> and <code>scripts/media-pipeline.sh</code> now use the <strong>same</strong> engines (flux · qwen3 · mock music · still · remotion · whisper), so the with-Claude and without-Claude paths produce media the same way. Add <code>--music musicgen</code> for a real score (CC-BY-NC, non-commercial), or <code>--voice-name &lt;speaker&gt;</code> to pick a Qwen3 voice.</p>
-<p><strong>Or mix individual engines</strong> (<code>--image --voice --voice-name --music --clip --renderer --captions</code>):</p>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story create --auto --image flux --voice qwen3 --voice-name ryan \
-  --music musicgen --clip still --renderer remotion --captions whisper "..."</code></pre></div>
-<p>A selected engine that isn't installed fails <strong>only that stage</strong>, at run time, with a clear "install X" message — the rest of the pipeline is unaffected.</p>
-<p><strong>Verified engine status (Apple Silicon M4 / 24 GB):</strong></p>
-<ul><li>✅ <strong>flux</strong> (image, FLUX.1-schnell via mflux, q4) — real, ~10 GB peak, ~3 min/image.</li></ul>
-<p>  Apache-2.0, but the HF repo is <strong>gated</strong>: accept access once at   huggingface.co/black-forest-labs/FLUX.1-schnell and <code>hf auth login</code>.</p>
-<ul><li>✅ <strong>qwen3</strong> (voice, Qwen3-TTS-1.7B via mlx-audio) — real, warm, with emotion</li></ul>
-<p>  control via its <code>instruct</code>. Speakers: serena, vivian, uncle_fu, ryan, aiden,   ono_anna, sohee, eric, dylan.</p>
-<ul><li>✅ <strong>musicgen</strong> (music, MusicGen-small via mlx-audiocraft) — real score.</li></ul>
-<p>  NOTE: MusicGen weights are <strong>CC-BY-NC</strong> (non-commercial use only).</p>
-<ul><li>✅ <strong>still</strong> (clip) — passthrough that lets <code>remotion</code> animate the stills</li></ul>
-<p>  natively (Ken Burns + drift + paper dissolves). Pair with <code>--renderer remotion</code>.</p>
-<ul><li>✅ kokoro (voice), whisper (captions), remotion (renderer) — real, run fine.</li><li>⚠️ acestep (music) — installs and loads, but the 3.5B model exceeds 24 GB RAM</li></ul>
-<p>  and thrashes swap. Needs a CUDA GPU or a larger-RAM machine (use <code>musicgen</code>).</p>
-<ul><li>❌ wan (clip) — needs ComfyUI + Wan 2.2 weights; impractical on Mac (use <code>still</code> or <code>mock</code>).</li></ul>
-<hr>
-<h2 id="5-monitor-resume-re-run">5. Monitor, resume, re-run<a class="anchor" href="#5-monitor-resume-re-run" aria-hidden="true">#</a></h2>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story status STORY-0004      # per-stage state + engines in use
-bin/creative-minds story run STORY-0004         # resume from wherever it stopped
-bin/creative-minds story run-stage STORY-0004 compose-video   # re-run one stage
-bin/creative-minds validate STORY-0004 compose-video          # re-check a stage's output</code></pre></div>
-<p>Every stage is <strong>resumable from disk</strong> — if one fails or you Ctrl-C, <code>story run</code> picks up at the first unfinished stage. Stages have bounded retries, and a failed story-quality or scene-continuity gate triggers a bounded rewrite loop before the project is marked <code>needs_human</code>.</p>
-<p><strong>The 17 stages, in order:</strong></p>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">text</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>context-analyzer → creative-direction → concepts → select-concept →
+<h2><span class="n">1.</span> Prerequisites <span class="cmt">(two services for the real stack)</span></h2>
+<pre><code><span class="cmt"># Story brain — local LLM (skip if using --story claude)</span>
+ollama serve &amp;
+ollama pull qwen2.5:14b
+
+<span class="cmt"># Image engine — ComfyUI (SDXL + IP-Adapter + FaceDetailer)</span>
+cd ~/comfyui &amp;&amp; ./venv/bin/python main.py \
+  --listen 127.0.0.1 --port 8188 --use-split-cross-attention &amp;</code></pre>
+<pre><code>curl -s http://localhost:11434/api/tags   &gt;/dev/null &amp;&amp; echo "ollama  up"
+curl -s http://127.0.0.1:8188/system_stats &gt;/dev/null &amp;&amp; echo "comfyui up"</code></pre>
+<p><code>ffmpeg</code> is the one hard system dependency. The mock path needs none of this.</p>
+
+<h2><span class="n">2.</span> Create and run a story</h2>
+<h3>A. One shot</h3>
+<pre><code>export COMFYUI_CKPT="sd_xl_base_1.0.safetensors" COMFYUI_PIXELS=524288
+bin/creative-minds story create --engines local \
+  --story-model qwen2.5:14b --voice kokoro --music musicgen \
+  --auto "a 30-second emotional story about &lt;your idea&gt;"</code></pre>
+<div class="note"><b>Why the overrides:</b> the <code>local</code> preset defaults
+<code>voice=qwen3</code> (no working CLI here) and <code>music=mock</code>, so pass
+<code>--voice kokoro --music musicgen</code> for real narration + real music/SFX.</div>
+<h3>B. Create first, run later</h3>
+<pre><code>bin/creative-minds story create --engines local ... "&lt;brief&gt;"   <span class="cmt"># no --auto</span>
+bin/creative-minds story run STORY-00NN</code></pre>
+<h3>Input modes</h3>
+<table>
+<tr><td><code>--auto "&lt;brief&gt;"</code></td><td>invent everything</td></tr>
+<tr><td><code>--idea "&lt;premise&gt;"</code></td><td>develop a given premise</td></tr>
+<tr><td><code>--story "&lt;narrative&gt;"</code></td><td>preserve &amp; complete a full narrative</td></tr>
+</table>
+<h3>Batches — many in parallel (cm-queue)</h3>
+<pre><code>bin/cm-queue submit "a 30s story about rain" --count 5 --engines local
+bin/cm-queue work --workers 2        <span class="cmt"># across projects; one IMAGE job at a time</span>
+bin/cm-queue status</code></pre>
+
+<h2><span class="n">3.</span> Choosing engines</h2>
+<p><code>bin/creative-minds providers</code> lists everything. Presets = <code>--engines &lt;name&gt;</code>:</p>
+<table>
+<tr><th>Preset</th><th>story</th><th>image</th><th>voice</th><th>music</th><th>renderer</th><th>captions</th></tr>
+<tr><td><code>mock</code></td><td>mock</td><td>mock</td><td>mock</td><td>mock</td><td>ffmpeg</td><td>mock</td></tr>
+<tr><td><code>local</code></td><td>ollama</td><td>comfyui</td><td>qwen3*</td><td>mock*</td><td>remotion</td><td>whisper</td></tr>
+<tr><td><code>real</code></td><td>ollama</td><td>comfyui</td><td>qwen3*</td><td>acestep*</td><td>remotion</td><td>whisper</td></tr>
+</table>
+<p class="cmt">* On this box override to <code>--voice kokoro --music musicgen</code>. <code>acestep</code>/<code>wan</code> need a bigger GPU.</p>
+<h3>Verified engine status (M4 / 24 GB)</h3>
+<table>
+<tr><td>✅ <b>ollama</b> (story)</td><td>Claude-free; <code>qwen2.5:14b</code> reliable, <code>llama3.1</code> faster but may stall at the critic gate</td></tr>
+<tr><td>✅ <b>comfyui</b> (image)</td><td>SDXL + IP-Adapter consistency + FaceDetailer/hand anatomy pass. ~3–7 min/image</td></tr>
+<tr><td>✅ <b>kokoro</b> (voice)</td><td>narration + distinct per-character dialogue voices (qwen3 has no CLI here)</td></tr>
+<tr><td>✅ <b>musicgen + AudioGen</b></td><td>real score + per-scene SFX. <b>CC-BY-NC</b> weights (non-commercial)</td></tr>
+<tr><td>✅ whisper · remotion · still</td><td>captions · renderer · Ken-Burns clip source — all real</td></tr>
+<tr><td>⚠️ acestep (music)</td><td>3.5B exceeds 24 GB, thrashes swap — use <code>musicgen</code></td></tr>
+<tr><td>❌ wan (clip)</td><td>real image-to-video needs a bigger GPU — use <code>still</code></td></tr>
+</table>
+<h3>Image quality knobs (env vars)</h3>
+<table>
+<tr><td><code>COMFYUI_CKPT</code></td><td><code>sd_xl_base_1.0.safetensors</code> (watercolour) · <code>Juggernaut-XL_v9.safetensors</code> (photoreal, strong anatomy, no detailer needed)</td></tr>
+<tr><td><code>COMFYUI_PIXELS</code></td><td><code>524288</code> (~0.5 MP, memory-safe) … <code>1048576</code> (1 MP, crisp but thrashes)</td></tr>
+<tr><td><code>COMFYUI_DETAILER</code> / <code>_HANDS</code></td><td><code>1</code> default (fix faces/hands) · <code>0</code> off (faster)</td></tr>
+<tr><td><code>COMFYUI_DETAILER_GUIDE</code> / <code>_MAX</code></td><td>detail crop sizes (<code>384</code>/<code>640</code>; raise for detail, risk OOM)</td></tr>
+<tr><td><code>COMFYUI_IPA_WEIGHT</code></td><td>character-consistency strength (<code>0.7</code>)</td></tr>
+<tr><td><code>CM_STAGE_TIMEOUT</code></td><td>per-stage seconds (<code>1800</code>; raise for detailer batches, e.g. <code>5400</code>)</td></tr>
+</table>
+
+<h2><span class="n">4.</span> Monitor, resume, re-run</h2>
+<pre><code>bin/creative-minds story status   STORY-00NN
+bin/creative-minds story run      STORY-00NN              <span class="cmt"># resume</span>
+bin/creative-minds story run-stage STORY-00NN generate-images
+bin/creative-minds validate       STORY-00NN scene-planning</code></pre>
+<p>Every stage is resumable from disk. A failed <code>story-critic</code> or
+<code>scene-critic</code> gate triggers a bounded rewrite loop before
+<code>needs_human</code>. Pipeline order:</p>
+<pre><code>context-analyzer → creative-direction → concepts → select-concept →
 story-draft → story-critic → finalize → entity-bibles → visual-bible →
 scene-planning → scene-critic → image-prompts → package →
-generate-images → generate-voice → generate-music → compose-video</code></pre></div>
-<p>(<code>concepts</code>/<code>select-concept</code> are skipped when you supply a full story.)</p>
-<hr>
-<h2 id="6-outputs-where-everything-lives">6. Outputs — where everything lives<a class="anchor" href="#6-outputs-where-everything-lives" aria-hidden="true">#</a></h2>
-<p>Per project under <code>projects/STORY-NNNN/</code>:</p>
-<div class="tablewrap"><table><thead><tr><th>Path</th><th>What</th></tr></thead><tbody><tr><td><code>video/final.mp4</code></td><td><strong>the export</strong> — 1080×1920 captioned MP4</td></tr><tr><td><code>video/captions.json</code> / <code>.srt</code></td><td>word-level caption timings</td></tr><tr><td><code>video/clips/scene-NNN.mp4</code></td><td>per-scene motion clips</td></tr><tr><td><code>audio/voice/scene-NNN.wav</code></td><td>per-scene narration</td></tr><tr><td><code>audio/music.wav</code></td><td>the score</td></tr><tr><td><code>images/scene-NNN.png</code></td><td>scene stills</td></tr><tr><td><code>story/final.json</code></td><td>the approved script</td></tr><tr><td><code>reports/*-package.json</code></td><td>the hand-off contracts between forges</td></tr><tr><td><code>project.json</code></td><td>the pipeline state machine (stages, attempts, engines)</td></tr></tbody></table></div>
-<hr>
-<h2 id="7-real-engine-setup-details">7. Real-engine setup details<a class="anchor" href="#7-real-engine-setup-details" aria-hidden="true">#</a></h2>
-<p>Real engines live in a <strong>per-forge <code>.venv</code> built on Python 3.12</strong> (PyTorch has no 3.15 wheels), reached through each forge's <code>./vf</code> launcher. If the venv isn't there, the forge falls back to system python + the mock engine — so real setup is always optional and never breaks the mock path.</p>
-<div class="tablewrap"><table><thead><tr><th>Engine</th><th>Setup</th><th>First-run download</th><th>Hardware</th></tr></thead><tbody><tr><td>flux (image)</td><td><code>python3.12 -m venv image-forge/.venv-flux &amp;&amp; image-forge/.venv-flux/bin/pip install mflux</code>; accept the gated HF repo + <code>hf auth login</code></td><td>~31 GB FLUX.1-schnell</td><td>~10 GB peak at q4 ✅</td></tr><tr><td>qwen3 (voice)</td><td><code>voice-forge/.venv/bin/pip install mlx-audio soundfile</code></td><td>~1.5 GB (1.7B 6-bit)</td><td>CPU/MPS ✅</td></tr><tr><td>kokoro (voice)</td><td><code>voice-forge/bootstrap.sh</code></td><td>~330 MB model</td><td>runs on CPU/MPS ✅</td></tr><tr><td>musicgen (music)</td><td><code>music-forge/.venv/bin/pip install mlx-audiocraft sentencepiece</code></td><td>~2 GB MusicGen-small</td><td>CPU/MPS ✅ (CC-BY-NC)</td></tr><tr><td>whisper (captions)</td><td><code>video-forge/bootstrap.sh</code></td><td>~140 MB <code>base</code> model</td><td>CPU ✅</td></tr><tr><td>remotion (renderer)</td><td><code>cd video-forge/remotion &amp;&amp; npm install</code></td><td>~140 MB Chromium shell</td><td>✅</td></tr><tr><td>still (clip)</td><td>none (passthrough; use with remotion)</td><td>—</td><td>✅</td></tr><tr><td>acestep (music)</td><td><code>music-forge/bootstrap.sh</code></td><td>~3.5 GB checkpoint</td><td><strong>GPU or &gt;24 GB RAM</strong> ⚠️</td></tr><tr><td>wan (clip)</td><td>separate ComfyUI + Wan 2.2 workflow</td><td>tens of GB</td><td>GPU; impractical on Mac ❌</td></tr></tbody></table></div>
-<hr>
-<h2 id="8-troubleshooting">8. Troubleshooting<a class="anchor" href="#8-troubleshooting" aria-hidden="true">#</a></h2>
-<p><strong><code>✗ provider 'kokoro' unavailable: ... pip install ...</code></strong> That engine isn't installed. Run the forge's <code>bootstrap.sh</code>, or drop back to <code>--voice mock</code> (etc.). Only that stage is affected.</p>
-<p><strong>Captions not burned (⚠ in compose-video output)</strong> Your ffmpeg lacks the text filters (libass/libfreetype). Fix: run <code>video-forge/bootstrap.sh</code> (adds a Pillow venv → captions burn via PNG overlay on any ffmpeg), or use <code>--renderer remotion</code>. Timings are always written to <code>video/captions.json</code> regardless.</p>
-<p><strong>whisper crashes with <code>open() got an unexpected keyword argument 'metadata_errors'</code></strong> PyAV too new for faster-whisper. Pinned by <code>bootstrap.sh</code>: <code>video-forge/.venv/bin/pip install --only-binary=av 'av==13.1.0'</code>.</p>
-<p><strong>Remotion: <code>Can only download URLs starting with http:// or https://</code></strong> Assets must be staged into <code>remotion/public/</code> — the renderer does this automatically. If you call Remotion by hand, copy clips/music into <code>video-forge/remotion/public/&lt;project&gt;/</code> and use <code>staticFile()</code>.</p>
-<p><strong><code>npm install</code> fails with <code>EACCES</code>/<code>EEXIST</code> in <code>~/.npm/_cacache</code></strong> Corrupted npm cache. Use a fresh one: <code>npm install --cache /tmp/npm-cache</code>.</p>
-<p><strong>ACE-Step killed with no error / machine swapping hard</strong> OOM — the 3.5B model exceeds 24 GB RAM. There's no fix on this hardware; use <code>--music mock</code> or run music-forge on a GPU box. If the Mac feels sluggish after an attempt, a reboot clears the swap.</p>
-<p><strong>A stage keeps failing validation</strong> <code>bin/creative-minds validate STORY-NNNN &lt;stage&gt;</code> shows the schema errors. Stages auto-retry twice with the errors fed back; persistent failure marks the project <code>needs_human</code> (see <code>story status</code>).</p>
-<hr>
-<h2 id="9-command-reference">9. Command reference<a class="anchor" href="#9-command-reference" aria-hidden="true">#</a></h2>
-<div class="codeblock"><div class="cb-bar"><span class="cb-dots"><i></i><i></i><i></i></span><span class="cb-lang">bash</span><button class="copy" aria-label="Copy">Copy</button></div><pre><code>bin/creative-minds story create [--auto] [--style &lt;slug&gt;] [--engines &lt;preset&gt;]
-      [--image m] [--voice m] [--voice-name n] [--music m] [--clip m] [--renderer m] [--captions m] "&lt;brief&gt;"
-scripts/media-pipeline.sh &lt;id&gt; [image voice music clip renderer captions]   # no-Claude media pipeline
-bin/creative-minds story run &lt;id&gt;                 # run/resume pending stages
-bin/creative-minds story run-stage &lt;id&gt; &lt;stage&gt;   # (re)run one stage
-bin/creative-minds story status &lt;id&gt;              # pipeline state + engines
-bin/creative-minds validate &lt;id&gt; &lt;stage&gt;          # validate a stage's output
-bin/creative-minds modules                        # list discovered forges
-bin/creative-minds styles                         # list the 147 visual styles
-bin/creative-minds providers                      # list engines, presets, defaults</code></pre></div>
-<hr>
-<h3 id="security-data-note">Security / data note<a class="anchor" href="#security-data-note" aria-hidden="true">#</a></h3>
-<p>Everything reads and writes only inside <code>projects/&lt;id&gt;/</code> and the forge directories. The mock pipeline makes no network calls; real engines download open-source model weights and run entirely on-device (nothing is uploaded). The <code>claude</code> CLI sends your brief/story text to Anthropic for the writing stages. No services are exposed and no authentication is created. Outputs are local MP4/WAV/JSON of your own story content.</p>
-</main>
+generate-images → generate-voice → generate-music → compose-video</code></pre>
+
+<h2><span class="n">5.</span> Outputs <span class="cmt">(projects/STORY-00NN/)</span></h2>
+<table>
+<tr><td><code>video/final.mp4</code></td><td><b>the export</b> — 1080×1920, cinematic layer + burned captions</td></tr>
+<tr><td><code>images/scene-NNN.png</code> · <code>images/refs/</code></td><td>scene stills · cast character references</td></tr>
+<tr><td><code>audio/voice/</code> · <code>audio/music.wav</code> · <code>audio/sfx/</code></td><td>narration+dialogue · score · sound effects</td></tr>
+<tr><td><code>story/final.json</code> · <code>reports/*-package.json</code></td><td>approved script · forge hand-off contracts</td></tr>
+<tr><td><code>project.json</code></td><td>pipeline state machine</td></tr>
+</table>
+
+<h2><span class="n">6.</span> Real-engine setup</h2>
+<table>
+<tr><th>Engine</th><th>Where</th><th>First-run download</th></tr>
+<tr><td>comfyui (image)</td><td><code>~/comfyui</code> + venv; nodes: IPAdapter_plus, Impact-Pack</td><td>SDXL ~7 GB · IP-Adapter ~3 GB · detectors ~75 MB</td></tr>
+<tr><td>ollama (story)</td><td><code>ollama pull qwen2.5:14b</code></td><td>~9 GB</td></tr>
+<tr><td>kokoro (voice)</td><td><code>voice-forge/.venv</code></td><td>~330 MB</td></tr>
+<tr><td>musicgen + sfx</td><td><code>music-forge/.venv</code> (mlx-audiocraft)</td><td>~2 GB + ~1.5 GB</td></tr>
+<tr><td>whisper (captions)</td><td><code>video-forge/.venv</code></td><td>~140 MB</td></tr>
+<tr><td>remotion (renderer)</td><td><code>video-forge/remotion</code> (<code>npm install</code>)</td><td>node_modules</td></tr>
+</table>
+
+<h2><span class="n">7.</span> Troubleshooting</h2>
+<table>
+<tr><th>Symptom</th><th>Fix</th></tr>
+<tr><td>cannot reach Ollama</td><td><code>ollama serve &amp;</code></td></tr>
+<tr><td>ComfyUI not reachable</td><td>start ComfyUI (§1)</td></tr>
+<tr><td>ComfyUI killed / swaps hard</td><td>OOM — keep <code>COMFYUI_PIXELS=524288</code> + lighter detailer; <code>COMFYUI_DETAILER_HANDS=0</code>; or close browsers/VS Code</td></tr>
+<tr><td>Image stage times out</td><td><code>CM_STAGE_TIMEOUT=5400 COMFYUI_TIMEOUT=1800</code></td></tr>
+<tr><td>Distorted hands/faces</td><td>keep detailer on, or <code>COMFYUI_CKPT=Juggernaut-XL_v9.safetensors</code></td></tr>
+<tr><td>Character differs per scene</td><td>ensure <code>images/refs/CHAR-N.png</code> cast; tune <code>COMFYUI_IPA_WEIGHT</code></td></tr>
+<tr><td>Story stalls → needs_human</td><td>bump <code>--story-model</code>; it's the critic gate</td></tr>
+<tr><td>Captions not burned</td><td>run <code>video-forge/bootstrap.sh</code> or use <code>--renderer remotion</code></td></tr>
+<tr><td>Stage fails validation</td><td><code>validate &lt;id&gt; &lt;stage&gt;</code> shows errors; retries twice then <code>needs_human</code></td></tr>
+</table>
+
+<h2><span class="n">8.</span> Honest timing <span class="cmt">(M4 / 24 GB)</span></h2>
+<p>A fully-real video is <b>~1.5–2 hours</b>, dominated by the story (14B) and the
+detailer image pass. Faster: <code>--story claude</code>,
+<code>COMFYUI_DETAILER=0</code>, the Juggernaut checkpoint, or <code>--engines mock</code>.</p>
+
+<h2><span class="n">9.</span> Command reference</h2>
+<pre><code>bin/creative-minds story create [--auto] [--engines &lt;preset&gt;] [--style &lt;slug&gt;]
+      [--story m] [--story-model &lt;tag&gt;] [--voice m] [--music m]
+      [--image m] [--clip m] [--renderer m] [--captions m] "&lt;brief&gt;"
+bin/creative-minds story run|run-stage|status|validate &lt;id&gt; [stage]
+bin/creative-minds modules | styles | providers
+bin/cm-queue submit "&lt;brief&gt;" --count N --engines local
+bin/cm-queue work --workers N | status | reset | clear</code></pre>
+
+<footer>
+  Everything reads/writes only inside <code>projects/&lt;id&gt;/</code> and the forge dirs.
+  Real engines run on-device (localhost Ollama + ComfyUI; open-source weights) — nothing
+  uploaded, no services exposed. With <code>--story claude</code>, brief/story text goes to
+  Anthropic for the writing stages only. MusicGen/AudioGen weights are CC-BY-NC (non-commercial).
+</footer>
+
 </div>
-<script>
-const root=document.documentElement;
-const saved=localStorage.getItem('rb-theme');if(saved)root.setAttribute('data-theme',saved);
-const sysDark=()=>matchMedia('(prefers-color-scheme:dark)').matches;
-document.getElementById('theme').onclick=()=>{const cur=root.getAttribute('data-theme')||(sysDark()?'dark':'light');
-const next=cur==='dark'?'light':'dark';root.setAttribute('data-theme',next);localStorage.setItem('rb-theme',next);};
-const sb=document.querySelector('.sidebar');
-document.getElementById('menu').onclick=()=>sb.classList.toggle('open');
-sb.addEventListener('click',e=>{if(e.target.tagName==='A')sb.classList.remove('open')});
-document.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{const t=b.closest('.codeblock').querySelector('code').innerText;
-navigator.clipboard.writeText(t).then(()=>{const o=b.textContent;b.textContent='Copied';b.classList.add('ok');
-setTimeout(()=>{b.textContent=o;b.classList.remove('ok')},1200)})});
-const links=[...document.querySelectorAll('.sidebar a')];const map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
-const spy=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.remove('active'));
-const a=map.get(e.target.id);if(a)a.classList.add('active')}})},{rootMargin:'-70px 0px -75% 0px'});
-document.querySelectorAll('h2[id],h3[id]').forEach(h=>spy.observe(h));
-</script>
-</body></html>
+</body>
+</html>

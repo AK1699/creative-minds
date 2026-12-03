@@ -1,330 +1,274 @@
 # Creative Minds — Runbook
 
 End-to-end guide to building a story from a one-line brief through to an
-exported MP4, using the open-source pipeline:
+exported MP4, fully local. The whole pipeline is now **Claude-optional** — the
+story/script stages run on a local LLM (Ollama) or on Claude; everything
+downstream is deterministic Python + open-source models:
 
 ```
-  ── needs Claude ──┐┌────────────── no Claude (deterministic Python) ──────────────
-Script (Claude)      →  images   →  voice   →  music    →  motion + captions  →  final.mp4
-   story-forge          image-      voice-     music-       video-forge
-                        forge       forge      forge
-                        (flux)      (qwen3)    (musicgen)   (still + remotion)
+story / script     →  images   →  voice   →  music + SFX  →  video
+story-forge           image-       voice-     music-          video-forge
+(ollama | claude)     forge        forge      forge           (still + remotion)
+                      (comfyui)     (kokoro)   (musicgen+sfx)  + cinematic layer
 ```
 
-**Two ways to run it:**
-- **With Claude** — the full `bin/creative-minds story create` writes the story
-  *and* generates all the media (§3). Story-forge's ~13 reasoning stages run as
-  headless `claude -p`.
-- **Without Claude** — once the story-forge **package** exists, the four media
-  forges are pure Python and need no Claude. Run `scripts/media-pipeline.sh`
-  (§3C) to go package → `final.mp4` offline.
-
-Everything runs **locally**. The only thing that reaches the network is the
-`claude` CLI (story-writing stages only) and, if you opt in, the one-time
-open-source model downloads for the real engines.
+Everything runs on this machine (Apple-Silicon M4, 24 GB). Nothing is uploaded.
 
 ---
 
 ## 0. TL;DR
 
 ```bash
-cd /Applications/creative-minds
+# fastest path — mock media engines, runs offline in minutes (structure only):
+bin/creative-minds story create --engines mock --auto "a 30s story about rain"
 
-# fastest path — mock media engines, runs offline in a few minutes:
-bin/creative-minds story create --auto "a 60-second emotional story about a daughter calling her father"
+# FULLY LOCAL, NO CLAUDE — the real stack that runs on this Mac:
+#   Ollama story · ComfyUI images (SDXL + IP-Adapter + detailer) · Kokoro voice
+#   · MusicGen score + AudioGen SFX · Remotion video (cinematic layer)
+export COMFYUI_CKPT="sd_xl_base_1.0.safetensors" COMFYUI_PIXELS=524288
+bin/creative-minds story create --engines local \
+  --story-model qwen2.5:14b --voice kokoro --music musicgen \
+  --auto "a 30-second emotional story about <your idea>"
 
-# WITH CLAUDE — the fullest real stack that runs on this Mac:
-#   FLUX images · Qwen3 voice · MusicGen score · Remotion motion · whisper captions
-# (--engines local already = flux + qwen3 + still + remotion + whisper; the two
-#  flags below pick the Qwen3 speaker and add a real MusicGen score.)
-bin/creative-minds story create --auto \
-  --style handwritten-ink-storybook \
-  --engines local --voice-name ryan --music musicgen \
-  "<your brief>"
-
-# WITHOUT CLAUDE — media-only, on an already-created project (§3C):
-scripts/media-pipeline.sh STORY-0006
+# WITH CLAUDE for the writing (faster, higher story quality):
+bin/creative-minds story create --engines local --story claude \
+  --voice kokoro --music musicgen --auto "..."
 ```
-
-Your export lands at `projects/STORY-NNNN/video/final.mp4` (a 1080×1920 captioned MP4).
 
 ---
 
 ## 1. Prerequisites
 
-| Need | For | Check |
-|---|---|---|
-| `claude` CLI, authenticated | story-forge stages (headless reasoning) | `command -v claude` |
-| `ffmpeg` + `ffprobe` | all video/audio assembly | `ffmpeg -version` |
-| Python 3 | the orchestrator (dependency-free) | `python3 --version` |
-| Python 3.12 or 3.13 | **real** voice/music/whisper engines (PyTorch has no 3.15 wheels) | `python3.12 --version` |
-| Node.js (`npx`) | the Remotion renderer | `node --version` |
+Two background services for the real local stack:
 
-The mock pipeline needs only the first three. Real engines need 3.12 + the
-per-forge setup in §6.
+```bash
+# Story/script brain — local LLM (skip if using --story claude)
+ollama serve &
+ollama pull qwen2.5:14b          # once; qwen2.5:14b clears the critic gate reliably
+
+# Image engine — ComfyUI (SDXL + IP-Adapter + FaceDetailer)
+cd ~/comfyui && ./venv/bin/python main.py \
+  --listen 127.0.0.1 --port 8188 --use-split-cross-attention &
+```
+
+Check they're up:
+```bash
+curl -s http://localhost:11434/api/tags   >/dev/null && echo "ollama  up"
+curl -s http://127.0.0.1:8188/system_stats >/dev/null && echo "comfyui up"
+```
+
+`ffmpeg` is the one hard system dependency (`brew install ffmpeg`). The mock
+path needs none of the above.
 
 ---
 
-## 2. One-time setup
-
-### Mock path (works offline, no models)
-Nothing to install beyond the prerequisites. Optionally enable nicer captions
-on a minimal ffmpeg build:
-
-```bash
-cd /Applications/creative-minds/video-forge && ./bootstrap.sh    # Pillow + faster-whisper venv
-```
-
-### Real engines (opt-in, per forge)
-```bash
-cd /Applications/creative-minds
-# images (FLUX.1-schnell) — needs a Python 3.12 venv + a one-time gated-HF accept:
-python3.12 -m venv image-forge/.venv-flux && image-forge/.venv-flux/bin/pip install mflux
-image-forge/.venv-flux/bin/hf auth login     # after accepting FLUX.1-schnell on huggingface.co
-# voice (Qwen3-TTS, expressive) and music (MusicGen) via MLX:
-voice-forge/.venv/bin/pip install mlx-audio soundfile
-music-forge/.venv/bin/pip install mlx-audiocraft sentencepiece
-# the already-scripted ones:
-voice-forge/bootstrap.sh      # Kokoro-82M voice (+ espeak-ng)   — VERIFIED on this Mac
-video-forge/bootstrap.sh      # Pillow captions + faster-whisper — VERIFIED on this Mac
-(cd video-forge/remotion && npm install)   # Remotion renderer   — VERIFIED on this Mac
-music-forge/bootstrap.sh      # ACE-Step — installs, but needs a GPU / >24GB RAM to run
-```
-
-See §7 for what each one does, its download size, and the hardware limits.
-
----
-
-## 3. Create and run a story
+## 2. Create and run a story
 
 ### A. One shot (create + run the whole pipeline)
+
 ```bash
-bin/creative-minds story create --auto "your brief here"
+export COMFYUI_CKPT="sd_xl_base_1.0.safetensors" COMFYUI_PIXELS=524288
+bin/creative-minds story create --engines local \
+  --story-model qwen2.5:14b --voice kokoro --music musicgen \
+  --auto "a 30-second emotional story about <your idea>"
 ```
+`--auto` runs every stage and prints the project id (`STORY-00NN`).
+
+**Why the overrides:** the `local` preset defaults `voice=qwen3` (no working CLI
+on this box) and `music=mock`, so pass `--voice kokoro --music musicgen` for
+real narration + real music/SFX.
 
 ### B. Create first, run later
 ```bash
-bin/creative-minds story create "your brief here"      # prints the new STORY-NNNN id
-bin/creative-minds story run STORY-0004                # run all pending stages
+bin/creative-minds story create --engines local ... "<brief>"   # no --auto
+bin/creative-minds story run STORY-00NN                          # run when ready
 ```
 
-**Input modes** (auto-detected by the first stage):
-- *brief* — a short prompt: `"write about grief"`
-- *premise/story* — a full narrative you pass is preserved, not reinvented.
+### Input modes
+- `--auto "<brief>"` — invent everything from a one-line brief.
+- `--idea "<premise>"` — develop a given premise.
+- `--story "<narrative>"` — preserve + complete a full narrative (skips
+  concept generation).
 
-**Pick a visual style** (147 presets):
+### Batches — many stories in parallel (`cm-queue`)
 ```bash
-bin/creative-minds styles
-bin/creative-minds story create --auto --style watercolor-storybook "..."
+bin/cm-queue submit "a 30s story about rain" --count 5 --engines local
+bin/cm-queue work --workers 2        # across projects; one IMAGE job at a time
+bin/cm-queue status                  # ✓ done / ⚠ needs_human / ✗ failed / · queued
 ```
-
-The first run takes a few minutes — story-forge runs ~13 reasoning stages with
-quality gates and bounded rewrites before any media is generated.
-
-### C. Without Claude — media-only pipeline
-
-The story-writing half needs `claude`; the media half does not. Once a project
-has a story-forge **package** (`projects/STORY-NNNN/reports/package.json`) — from
-an earlier `story create`, or hand-authored to the package schema — generate all
-the media with no Claude at all:
-
-```bash
-# image → voice → music → motion MP4, offline.
-# Defaults: flux  qwen3  mock(music)  still  remotion  whisper  — same as --engines local.
-scripts/media-pipeline.sh STORY-0006
-
-# override engines positionally: image voice music clip renderer captions
-scripts/media-pipeline.sh STORY-0006 mock mock mock mock ffmpeg mock   # all-mock, fastest
-VOICE_NAME=eric scripts/media-pipeline.sh STORY-0006                    # pick a Qwen3 speaker
-```
-
-Under the hood it just calls each forge directly (this *is* the no-Claude
-pipeline, if you prefer to run the steps by hand):
-
-```bash
-P=projects/STORY-0006
-(cd image-forge && python3 -m imageforge run "$PWD/../$P" --provider flux)
-(cd voice-forge && ./vf run --provider qwen3 --voice ryan "$PWD/../$P")
-(cd music-forge && ./vf run --provider musicgen "$PWD/../$P")
-(cd video-forge && ./vf run --clip still --renderer remotion --captions whisper "$PWD/../$P")
-```
-
-Equivalently, `bin/creative-minds story run-stage STORY-0006 <stage>` re-runs a
-single media stage (`generate-images`, `generate-voice`, `generate-music`,
-`compose-video`) using the engines frozen into `project.json` — also no Claude,
-since those four stages are `exec`, not `claude`, stages.
+Concurrency is across projects (same-project stages race on `project.json`).
+Keep image concurrency to 1 — ComfyUI serialises and 24 GB is tight.
 
 ---
 
-## 4. Choosing engines
+## 3. Choosing engines
 
 ```bash
-bin/creative-minds providers          # list engines, presets, and current defaults
+bin/creative-minds providers      # list engines, presets, and current defaults
 ```
 
 **Presets** (`--engines <name>`):
 
-| Preset | image | voice | music | clip | renderer | captions | Notes |
+| Preset | story | image | voice | music | clip | renderer | captions |
 |---|---|---|---|---|---|---|---|
-| `mock` (default) | mock | mock | mock | mock | ffmpeg | mock | fully offline, fast |
-| `local` | flux | qwen3 | mock | still | remotion | whisper | **best that runs on this Mac** ✅ (same as `media-pipeline.sh` defaults) |
-| `real` | flux | qwen3 | acestep | wan | remotion | whisper | full stack — acestep/wan need a GPU/bigger box |
+| `mock`  | mock | mock | mock | mock | mock | ffmpeg | mock |
+| `local` | ollama | comfyui | qwen3* | mock* | still | remotion | whisper |
+| `real`  | ollama | comfyui | qwen3* | acestep* | wan* | remotion | whisper |
 
-`--engines local` and `scripts/media-pipeline.sh` now use the **same** engines
-(flux · qwen3 · mock music · still · remotion · whisper), so the with-Claude and
-without-Claude paths produce media the same way. Add `--music musicgen` for a
-real score (CC-BY-NC, non-commercial), or `--voice-name <speaker>` to pick a
-Qwen3 voice.
+\* On this box override to `--voice kokoro --music musicgen`. `acestep`/`wan`
+need a bigger GPU and don't run here.
 
-**Or mix individual engines** (`--image --voice --voice-name --music --clip --renderer --captions`):
-```bash
-bin/creative-minds story create --auto --image flux --voice qwen3 --voice-name ryan \
-  --music musicgen --clip still --renderer remotion --captions whisper "..."
-```
+**Mix individual engines:** `--story --story-model --image --voice --music
+--clip --renderer --captions`. An engine that isn't installed fails **only its
+stage**, at run time, with a clear "install X" message.
 
-A selected engine that isn't installed fails **only that stage**, at run time,
-with a clear "install X" message — the rest of the pipeline is unaffected.
+### Verified engine status (M4 / 24 GB)
+- ✅ **ollama** (story) — fully Claude-free; `--story-model qwen2.5:14b`
+  (reliable) or `llama3.1` (faster, may stall at the critic gate).
+- ✅ **comfyui** (image) — SDXL base (watercolour) with **IP-Adapter** character
+  consistency + a **FaceDetailer/hand-detailer** anatomy pass. ~3–7 min/image.
+- ✅ **kokoro** (voice) — real narration, plus distinct per-character voices for
+  dialogue. (`qwen3` has no standalone CLI here — use kokoro.)
+- ✅ **musicgen** (music) + **AudioGen** (SFX) via mlx-audiocraft — real score +
+  per-scene sound effects. NOTE: MusicGen/AudioGen weights are **CC-BY-NC**
+  (non-commercial only) — swap before commercial use.
+- ✅ **whisper** (captions), **remotion** (renderer), **still** (clip) — real.
+- ⚠️ **acestep** (music) — 3.5B exceeds 24 GB, thrashes swap. Use `musicgen`.
+- ❌ **wan** (clip, real image-to-video) — needs a bigger GPU; use `still`.
 
-**Verified engine status (Apple Silicon M4 / 24 GB):**
-- ✅ **flux** (image, FLUX.1-schnell via mflux, q4) — real, ~10 GB peak, ~3 min/image.
-  Apache-2.0, but the HF repo is **gated**: accept access once at
-  huggingface.co/black-forest-labs/FLUX.1-schnell and `hf auth login`.
-- ✅ **qwen3** (voice, Qwen3-TTS-1.7B via mlx-audio) — real, warm, with emotion
-  control via its `instruct`. Speakers: serena, vivian, uncle_fu, ryan, aiden,
-  ono_anna, sohee, eric, dylan.
-- ✅ **musicgen** (music, MusicGen-small via mlx-audiocraft) — real score.
-  NOTE: MusicGen weights are **CC-BY-NC** (non-commercial use only).
-- ✅ **still** (clip) — passthrough that lets `remotion` animate the stills
-  natively (Ken Burns + drift + paper dissolves). Pair with `--renderer remotion`.
-- ✅ kokoro (voice), whisper (captions), remotion (renderer) — real, run fine.
-- ⚠️ acestep (music) — installs and loads, but the 3.5B model exceeds 24 GB RAM
-  and thrashes swap. Needs a CUDA GPU or a larger-RAM machine (use `musicgen`).
-- ❌ wan (clip) — needs ComfyUI + Wan 2.2 weights; impractical on Mac (use `still` or `mock`).
+### Image quality knobs (env vars — read by the ComfyUI provider)
+| Var | Values |
+|---|---|
+| `COMFYUI_CKPT` | `sd_xl_base_1.0.safetensors` (watercolour) · `Juggernaut-XL_v9.safetensors` (photoreal, strong anatomy — no detailer needed) |
+| `COMFYUI_PIXELS` | `524288` (~0.5 MP, memory-safe) … `1048576` (1 MP, crisp but thrashes with apps open) |
+| `COMFYUI_DETAILER` | `1` default (fix hands/faces) · `0` off (much faster) |
+| `COMFYUI_DETAILER_HANDS` | `1` default · `0` face-only (lighter, faster) |
+| `COMFYUI_DETAILER_GUIDE` / `_MAX` | detail crop sizes (`384`/`640`; raise for more detail, risk OOM) |
+| `COMFYUI_IPA_WEIGHT` | character-consistency strength (`0.7`) |
+| `CM_STAGE_TIMEOUT` | per-stage timeout seconds (`1800`; raise for long detailer batches, e.g. `5400`) |
 
 ---
 
-## 5. Monitor, resume, re-run
+## 4. Monitor, resume, re-run
 
 ```bash
-bin/creative-minds story status STORY-0004      # per-stage state + engines in use
-bin/creative-minds story run STORY-0004         # resume from wherever it stopped
-bin/creative-minds story run-stage STORY-0004 compose-video   # re-run one stage
-bin/creative-minds validate STORY-0004 compose-video          # re-check a stage's output
+bin/creative-minds story status   STORY-00NN      # per-stage state + engines
+bin/creative-minds story run      STORY-00NN      # resume from where it stopped
+bin/creative-minds story run-stage STORY-00NN generate-images   # re-run one stage
+bin/creative-minds validate       STORY-00NN scene-planning     # re-check an output
 ```
 
-Every stage is **resumable from disk** — if one fails or you Ctrl-C, `story
-run` picks up at the first unfinished stage. Stages have bounded retries, and a
-failed story-quality or scene-continuity gate triggers a bounded rewrite loop
-before the project is marked `needs_human`.
+Every stage is **resumable from disk**. Gates: a failed story-quality
+(`story-critic`) or scene-continuity (`scene-critic`) verdict triggers a bounded
+rewrite loop before the project is marked `needs_human`.
 
-**The 17 stages, in order:**
+**The pipeline, in order:**
 ```
 context-analyzer → creative-direction → concepts → select-concept →
 story-draft → story-critic → finalize → entity-bibles → visual-bible →
 scene-planning → scene-critic → image-prompts → package →
 generate-images → generate-voice → generate-music → compose-video
 ```
-(`concepts`/`select-concept` are skipped when you supply a full story.)
+(`concepts`/`select-concept` are skipped in `--story` mode.)
 
 ---
 
-## 6. Outputs — where everything lives
+## 5. Outputs — where everything lives
 
-Per project under `projects/STORY-NNNN/`:
+Per project under `projects/STORY-00NN/`:
 
 | Path | What |
 |---|---|
-| `video/final.mp4` | **the export** — 1080×1920 captioned MP4 |
+| `video/final.mp4` | **the export** — 1080×1920 video, cinematic layer + burned captions |
 | `video/captions.json` / `.srt` | word-level caption timings |
-| `video/clips/scene-NNN.mp4` | per-scene motion clips |
-| `audio/voice/scene-NNN.wav` | per-scene narration |
-| `audio/music.wav` | the score |
 | `images/scene-NNN.png` | scene stills |
-| `story/final.json` | the approved script |
+| `images/refs/CHAR-N.png` | cast character reference(s) for consistency |
+| `audio/voice/scene-NNN.wav` | per-scene narration + dialogue |
+| `audio/music.wav` · `audio/sfx/*.wav` | score + sound effects |
+| `story/final.json` | the approved script (with dialogue) |
 | `reports/*-package.json` | the hand-off contracts between forges |
 | `project.json` | the pipeline state machine (stages, attempts, engines) |
 
 ---
 
-## 7. Real-engine setup details
+## 6. Real-engine setup details
 
-Real engines live in a **per-forge `.venv` built on Python 3.12** (PyTorch has
-no 3.15 wheels), reached through each forge's `./vf` launcher. If the venv isn't
-there, the forge falls back to system python + the mock engine — so real setup
-is always optional and never breaks the mock path.
+Real engines live behind each forge's `./vf` launcher / a Python 3.12 venv (and
+a ComfyUI install). Missing → that engine's stage fails with a clear message;
+the rest is unaffected.
 
-| Engine | Setup | First-run download | Hardware |
-|---|---|---|---|
-| flux (image) | `python3.12 -m venv image-forge/.venv-flux && image-forge/.venv-flux/bin/pip install mflux`; accept the gated HF repo + `hf auth login` | ~31 GB FLUX.1-schnell | ~10 GB peak at q4 ✅ |
-| qwen3 (voice) | `voice-forge/.venv/bin/pip install mlx-audio soundfile` | ~1.5 GB (1.7B 6-bit) | CPU/MPS ✅ |
-| kokoro (voice) | `voice-forge/bootstrap.sh` | ~330 MB model | runs on CPU/MPS ✅ |
-| musicgen (music) | `music-forge/.venv/bin/pip install mlx-audiocraft sentencepiece` | ~2 GB MusicGen-small | CPU/MPS ✅ (CC-BY-NC) |
-| whisper (captions) | `video-forge/bootstrap.sh` | ~140 MB `base` model | CPU ✅ |
-| remotion (renderer) | `cd video-forge/remotion && npm install` | ~140 MB Chromium shell | ✅ |
-| still (clip) | none (passthrough; use with remotion) | — | ✅ |
-| acestep (music) | `music-forge/bootstrap.sh` | ~3.5 GB checkpoint | **GPU or >24 GB RAM** ⚠️ |
-| wan (clip) | separate ComfyUI + Wan 2.2 workflow | tens of GB | GPU; impractical on Mac ❌ |
+| Engine | Where / setup | First-run download |
+|---|---|---|
+| comfyui (image) | `~/comfyui` + `venv` (torch/MPS); nodes: ComfyUI_IPAdapter_plus, ComfyUI-Impact-Pack | SDXL ~7 GB; IP-Adapter ~3 GB; yolo detectors ~75 MB |
+| ollama (story) | `ollama serve` + `ollama pull qwen2.5:14b` | ~9 GB (14B) |
+| kokoro (voice) | `voice-forge/.venv` (`kokoro soundfile`) | ~330 MB |
+| musicgen + sfx | `music-forge/.venv` (`mlx-audiocraft`) | ~2 GB music + ~1.5 GB AudioGen |
+| whisper (captions) | `video-forge/.venv` (`faster-whisper`) | ~140 MB base |
+| remotion (renderer) | `cd video-forge/remotion && npm install` | node_modules |
+
+Checkpoints go in `~/comfyui/models/checkpoints/`; ComfyUI auto-picks the first
+alphabetically unless `COMFYUI_CKPT` is set.
 
 ---
 
-## 8. Troubleshooting
+## 7. Troubleshooting
 
-**`✗ provider 'kokoro' unavailable: ... pip install ...`**
-That engine isn't installed. Run the forge's `bootstrap.sh`, or drop back to
-`--voice mock` (etc.). Only that stage is affected.
+| Symptom | Fix |
+|---|---|
+| `capability gap: cannot reach Ollama` | `ollama serve &` |
+| `ComfyUI server not reachable` | start ComfyUI (§1) |
+| ComfyUI killed mid-run / machine swaps | OOM — keep `COMFYUI_PIXELS=524288`, keep the lighter detailer (`_GUIDE 384/_MAX 640`), set `COMFYUI_DETAILER_HANDS=0`, or close Brave/Chrome/VS Code |
+| Image stage times out | detailer is slow; raise `CM_STAGE_TIMEOUT=5400` and `COMFYUI_TIMEOUT=1800` |
+| Distorted hands/faces | keep the detailer on, or use `COMFYUI_CKPT=Juggernaut-XL_v9.safetensors` (photoreal, great anatomy, no detailer) |
+| Character looks different each scene | IP-Adapter consistency — ensure `images/refs/CHAR-N.png` cast; tune `COMFYUI_IPA_WEIGHT` |
+| Reference comes out as a grid/band sheet | fixed — references are cast as "a person in a room" (scene framing), not a studio "portrait" |
+| Story stalls → `needs_human` | bump `--story-model qwen2.5:14b` (or higher); it's the critic gate |
+| Wrong checkpoint picked | set `COMFYUI_CKPT` explicitly (auto-pick is alphabetical) |
+| Captions not burned (⚠ in compose) | ffmpeg lacks text filters — run `video-forge/bootstrap.sh`, or use `--renderer remotion` |
+| Remotion: `Can only download http(s)` | assets must stage into `remotion/public/` — the renderer does this automatically |
+| A stage keeps failing validation | `bin/creative-minds validate <id> <stage>` shows the schema errors; retries twice, then `needs_human` |
 
-**Captions not burned (⚠ in compose-video output)**
-Your ffmpeg lacks the text filters (libass/libfreetype). Fix: run
-`video-forge/bootstrap.sh` (adds a Pillow venv → captions burn via PNG overlay
-on any ffmpeg), or use `--renderer remotion`. Timings are always written to
-`video/captions.json` regardless.
+---
 
-**whisper crashes with `open() got an unexpected keyword argument 'metadata_errors'`**
-PyAV too new for faster-whisper. Pinned by `bootstrap.sh`:
-`video-forge/.venv/bin/pip install --only-binary=av 'av==13.1.0'`.
+## 8. Honest timing (M4 / 24 GB)
 
-**Remotion: `Can only download URLs starting with http:// or https://`**
-Assets must be staged into `remotion/public/` — the renderer does this
-automatically. If you call Remotion by hand, copy clips/music into
-`video-forge/remotion/public/<project>/` and use `staticFile()`.
+A fully-real video is **~1.5–2 hours**, dominated by two stages:
 
-**`npm install` fails with `EACCES`/`EEXIST` in `~/.npm/_cacache`**
-Corrupted npm cache. Use a fresh one:
-`npm install --cache /tmp/npm-cache`.
+| Stage | Time | Note |
+|---|---|---|
+| Story (qwen2.5:14b) | ~20–40 min | more rewrite rounds than Claude |
+| Images (SDXL + detailer) | ~3–7 min × scenes | detailer re-renders faces + hands |
+| Voice / music / SFX | ~3–5 min | first run downloads weights |
+| Video (Remotion) | ~2–3 min | — |
 
-**ACE-Step killed with no error / machine swapping hard**
-OOM — the 3.5B model exceeds 24 GB RAM. There's no fix on this hardware; use
-`--music mock` or run music-forge on a GPU box. If the Mac feels sluggish after
-an attempt, a reboot clears the swap.
-
-**A stage keeps failing validation**
-`bin/creative-minds validate STORY-NNNN <stage>` shows the schema errors.
-Stages auto-retry twice with the errors fed back; persistent failure marks the
-project `needs_human` (see `story status`).
+Faster: `--story claude` (seconds/stage story), `COMFYUI_DETAILER=0` (skip the
+anatomy fix), `COMFYUI_CKPT=Juggernaut-XL_v9.safetensors` (good anatomy without
+the detailer), or `--engines mock` (instant dry run).
 
 ---
 
 ## 9. Command reference
 
 ```bash
-bin/creative-minds story create [--auto] [--style <slug>] [--engines <preset>]
-      [--image m] [--voice m] [--voice-name n] [--music m] [--clip m] [--renderer m] [--captions m] "<brief>"
-scripts/media-pipeline.sh <id> [image voice music clip renderer captions]   # no-Claude media pipeline
+bin/creative-minds story create [--auto] [--engines <preset>] [--style <slug>]
+      [--story m] [--story-model <tag>] [--voice m] [--music m]
+      [--image m] [--clip m] [--renderer m] [--captions m] "<brief>"
 bin/creative-minds story run <id>                 # run/resume pending stages
 bin/creative-minds story run-stage <id> <stage>   # (re)run one stage
 bin/creative-minds story status <id>              # pipeline state + engines
 bin/creative-minds validate <id> <stage>          # validate a stage's output
-bin/creative-minds modules                        # list discovered forges
-bin/creative-minds styles                         # list the 147 visual styles
-bin/creative-minds providers                      # list engines, presets, defaults
+bin/creative-minds modules | styles | providers   # discovery
+bin/cm-queue submit "<brief>" --count N --engines local   # batch create + enqueue
+bin/cm-queue work --workers N | status | reset | clear
 ```
 
 ---
 
 ### Security / data note
 Everything reads and writes only inside `projects/<id>/` and the forge
-directories. The mock pipeline makes no network calls; real engines download
-open-source model weights and run entirely on-device (nothing is uploaded).
-The `claude` CLI sends your brief/story text to Anthropic for the writing
-stages. No services are exposed and no authentication is created. Outputs are
-local MP4/WAV/JSON of your own story content.
+directories. Real engines run entirely on-device: a localhost Ollama daemon and
+a localhost ComfyUI server; model weights are open-source downloads. Nothing is
+uploaded and no services are exposed. With `--story claude`, your brief/story
+text is sent to Anthropic for the writing stages only. Outputs are local
+MP4/WAV/JSON of your own story content. MusicGen/AudioGen weights are CC-BY-NC
+(non-commercial).
