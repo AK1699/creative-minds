@@ -2,25 +2,54 @@
   "_comment": "Default engine selection per forge, applied at `story create`. Per-create flags override these (--voice/--music/--clip/--renderer/--captions, or the --engines preset). Values must be valid provider names for each forge; an engine that is not installed fails that stage at run time with a clear capability-gap message, never at create time.",
   "_engine_notes": "VERIFIED on Apple Silicon (M4, 24GB): flux (image, mflux/FLUX.1-schnell, Apache-2.0), kokoro (voice), whisper (captions), remotion (renderer), musicgen (music, mlx-audiocraft/MusicGen-small — NOTE weights are CC-BY-NC, non-commercial). acestep (music) needs >24GB RAM and thrashes swap. wan (clip) needs ComfyUI + Wan 2.2 and is impractical on Mac. qwen3 has no standalone CLI. flux runs in image-forge/.venv-flux (python3.12); musicgen in music-forge/.venv. Each forge has an optional bootstrap.sh.",
   "_story_note": "story (creative reasoning) engine: claude (headless Claude Code, the default — unchanged behaviour), ollama (fully Claude-free local LLM via a running `ollama serve`; `model` picks the tag, default llama3.1 8B), or mock (offline schema-shaped stubs). The Ollama path concentrates its quality cost in the creative/critic stages; an 8B model needs more rewrite rounds than Claude.",
-  "story": { "engine": "claude", "model": "llama3.1" },
-  "image": { "provider": "mock" },
-  "voice": { "provider": "mock", "voice": null },
-  "music": { "provider": "mock" },
-  "video": { "clip": "mock", "renderer": "ffmpeg", "captions": "mock" },
+  "story": {
+    "engine": "claude",
+    "model": "llama3.1"
+  },
+  "image": {
+    "provider": "mock"
+  },
+  "voice": {
+    "provider": "mock",
+    "voice": null
+  },
+  "music": {
+    "provider": "mock"
+  },
+  "video": {
+    "clip": "mock",
+    "renderer": "ffmpeg",
+    "captions": "mock"
+  },
   "presets": {
     "mock": {
-      "story": "mock", "image": "mock", "voice": "mock", "music": "mock",
-      "clip": "mock", "renderer": "ffmpeg", "captions": "mock"
+      "story": "mock",
+      "image": "mock",
+      "voice": "mock",
+      "music": "mock",
+      "clip": "mock",
+      "renderer": "ffmpeg",
+      "captions": "mock"
     },
     "local": {
       "_note": "Best real stack that runs on Apple Silicon, fully Claude-free: local Ollama story reasoning + real FLUX images + expressive Qwen3-TTS voice + whisper captions + Remotion-animated stills. Music stays mock by default (MusicGen is CC-BY-NC — opt in with --music musicgen). Override the story model with --story-model.",
-      "story": "ollama", "image": "flux", "voice": "qwen3", "music": "mock",
-      "clip": "still", "renderer": "remotion", "captions": "whisper"
+      "story": "ollama",
+      "image": "comfyui",
+      "voice": "qwen3",
+      "music": "mock",
+      "clip": "still",
+      "renderer": "remotion",
+      "captions": "whisper"
     },
     "real": {
       "_note": "Full open-source stack — needs a CUDA GPU / larger-RAM machine for acestep and a ComfyUI+Wan 2.2 setup for wan.",
-      "story": "ollama", "image": "flux", "voice": "qwen3", "music": "acestep",
-      "clip": "wan", "renderer": "remotion", "captions": "whisper"
+      "story": "ollama",
+      "image": "comfyui",
+      "voice": "qwen3",
+      "music": "acestep",
+      "clip": "wan",
+      "renderer": "remotion",
+      "captions": "whisper"
     }
   }
 }

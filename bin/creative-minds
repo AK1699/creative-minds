@@ -751,7 +751,7 @@ def cmd_status(args):
 
 AVAILABLE_ENGINES = {
     "story": ["claude", "ollama", "mock"],
-    "image": ["mock", "flux"],
+    "image": ["mock", "flux", "comfyui"],
     "voice": ["mock", "kokoro", "qwen3"],
     "music": ["mock", "acestep", "musicgen"],
     "clip": ["mock", "still", "wan"],
