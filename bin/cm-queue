@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""cm-queue — a persistent, parallel job queue for creative-minds productions.
+
+The orchestrator (bin/creative-minds) runs ONE project end to end, correctly,
+with all its quality gates. What it does not do is coordinate MANY productions:
+run several concurrently, survive a restart, retry a crashed run, and show you
+the backlog. That is this queue's job.
+
+A job is one project. Workers claim queued jobs atomically from a SQLite table
+and execute them by shelling out to the proven `creative-minds story run <id>`
+— so every gate, rewrite loop and schema check still runs exactly as it does
+for a single project. Concurrency is across projects, deliberately: two stages
+of the SAME project would race on its project.json, so a project is always run
+by a single worker start to finish, while independent projects run in parallel.
+
+State lives in projects/.queue.db (SQLite, WAL) so the queue is durable and
+resumable: stop it, restart it, and in-flight work is re-queued. Dependency-
+free stdlib, matching the orchestrator.
+
+    cm-queue submit "<brief>" [--count N] [engine flags…]   # create + enqueue
+    cm-queue enqueue STORY-0007 [STORY-0008 …]              # enqueue existing
+    cm-queue work [--workers N]                             # drain the queue
+    cm-queue status                                         # show all jobs
+    cm-queue reset [STORY-0007 …]   |   cm-queue clear [--done]
+"""
+
+import argparse
+import json
+import os
+import queue as _queue
+import shlex
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ORCHESTRATOR = ROOT / "bin" / "creative-minds"
+PROJECTS_DIR = ROOT / "projects"
+DB_PATH = PROJECTS_DIR / ".queue.db"
+
+# Terminal project states, mapped to queue outcomes. 'needs_human' is a genuine
+# result (the quality gate stopped), never a transient failure — don't retry it.
+TERMINAL = {"complete": "done", "needs_human": "needs_human", "failed": "failed"}
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def connect():
+    PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, timeout=30, isolation_level=None)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=30000")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS jobs (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            project_id   TEXT UNIQUE NOT NULL,
+            request      TEXT,
+            state        TEXT NOT NULL DEFAULT 'queued',
+            attempts     INTEGER NOT NULL DEFAULT 0,
+            max_attempts INTEGER NOT NULL DEFAULT 1,
+            worker       TEXT,
+            error        TEXT,
+            enqueued_at  TEXT, started_at TEXT, finished_at TEXT
+        )""")
+    return conn
+
+
+def die(msg):
+    print(f"cm-queue: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def _project_request(pid):
+    pj = PROJECTS_DIR / pid / "project.json"
+    if not pj.exists():
+        return None
+    try:
+        return json.load(open(pj)).get("request", "")
+    except (json.JSONDecodeError, OSError):
+        return ""
+
+
+def _enqueue(conn, pid, max_attempts=1):
+    req = _project_request(pid)
+    if req is None:
+        die(f"no such project {pid} (projects/{pid}/project.json missing)")
+    try:
+        conn.execute(
+            "INSERT INTO jobs (project_id, request, state, max_attempts, enqueued_at) "
+            "VALUES (?, ?, 'queued', ?, ?)", (pid, req, max_attempts, now()))
+        return True
+    except sqlite3.IntegrityError:
+        return False   # already queued — enqueue is idempotent
+
+
+# ---------------------------------------------------------------------------
+# worker
+# ---------------------------------------------------------------------------
+
+def claim_one(conn, worker):
+    """Atomically move one queued job to running. Returns (id, project_id) or
+    None. BEGIN IMMEDIATE serialises claims across workers and processes."""
+    while True:
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT id, project_id FROM jobs WHERE state='queued' "
+                "ORDER BY id LIMIT 1").fetchone()
+            if row is None:
+                conn.execute("COMMIT")
+                return None
+            conn.execute(
+                "UPDATE jobs SET state='running', worker=?, started_at=?, "
+                "attempts=attempts+1 WHERE id=?", (worker, now(), row[0]))
+            conn.execute("COMMIT")
+            return row
+        except sqlite3.OperationalError:
+            time.sleep(0.1)   # database is locked — another worker is claiming
+
+
+def run_job(pid):
+    """Run one project through the orchestrator. Returns (outcome, detail)."""
+    proc = subprocess.run(
+        ["python3", str(ORCHESTRATOR), "story", "run", pid],
+        capture_output=True, text=True)
+    # The orchestrator records the authoritative result in project.json; trust
+    # that over the exit code (a needs_human gate exits non-zero but is a result).
+    try:
+        status = json.load(open(PROJECTS_DIR / pid / "project.json")).get("status")
+    except (json.JSONDecodeError, OSError, FileNotFoundError):
+        status = None
+    outcome = TERMINAL.get(status, "failed")
+    detail = "" if outcome == "done" else (status or proc.stderr.strip()[-300:] or "unknown")
+    return outcome, detail
+
+
+def finish(conn, job_id, outcome, detail):
+    """Record a terminal outcome; a plain 'failed' is re-queued while attempts
+    remain, so a transient crash self-heals but a real failure settles."""
+    if outcome == "failed":
+        row = conn.execute("SELECT attempts, max_attempts FROM jobs WHERE id=?",
+                           (job_id,)).fetchone()
+        if row and row[0] < row[1]:
+            conn.execute("UPDATE jobs SET state='queued', worker=NULL, error=? "
+                         "WHERE id=?", (f"retry after: {detail}", job_id))
+            return "requeued"
+    conn.execute("UPDATE jobs SET state=?, error=?, finished_at=? WHERE id=?",
+                 (outcome, detail, now(), job_id))
+    return outcome
+
+
+def worker_loop(worker, stop, counts, lock):
+    conn = connect()
+    while not stop.is_set():
+        row = claim_one(conn, worker)
+        if row is None:
+            return   # queue drained
+        job_id, pid = row
+        print(f"[{worker}] ▶ {pid}", flush=True)
+        try:
+            outcome, detail = run_job(pid)
+        except Exception as e:   # never let one project kill a worker
+            outcome, detail = "failed", f"worker exception: {e}"
+        result = finish(conn, job_id, outcome, detail)
+        with lock:
+            counts[result] = counts.get(result, 0) + 1
+        mark = {"done": "✓", "needs_human": "⚠", "failed": "✗", "requeued": "↻"}.get(result, "?")
+        print(f"[{worker}] {mark} {pid} — {result}" + (f" ({detail})" if detail else ""), flush=True)
+
+
+def cmd_work(args):
+    conn = connect()
+    # Resume: any job left 'running' by a previous crashed session goes back to
+    # the queue (its project.json state tells the orchestrator where to resume).
+    reclaimed = conn.execute(
+        "UPDATE jobs SET state='queued', worker=NULL WHERE state='running'").rowcount
+    if reclaimed:
+        print(f"re-queued {reclaimed} job(s) left running by a previous session")
+    pending = conn.execute("SELECT COUNT(*) FROM jobs WHERE state='queued'").fetchone()[0]
+    if not pending:
+        print("queue is empty")
+        return
+    n = max(1, args.workers)
+    print(f"draining {pending} job(s) with {n} worker(s)…")
+    counts, lock, stop = {}, threading.Lock(), threading.Event()
+    threads = [threading.Thread(target=worker_loop, args=(f"w{i+1}", stop, counts, lock))
+               for i in range(n)]
+    for t in threads:
+        t.start()
+    try:
+        for t in threads:
+            t.join()
+    except KeyboardInterrupt:
+        stop.set()
+        print("\nstopping after in-flight jobs finish…")
+        for t in threads:
+            t.join()
+    done = counts.get("done", 0); nh = counts.get("needs_human", 0); fail = counts.get("failed", 0)
+    print(f"\nqueue drained — {done} done, {nh} needs_human, {fail} failed")
+
+
+# ---------------------------------------------------------------------------
+# submit / enqueue / status / reset
+# ---------------------------------------------------------------------------
+
+def cmd_submit(args):
+    """Create N projects from one brief (no --auto, so the queue runs them) and
+    enqueue each. Engine flags pass straight through to `story create`."""
+    conn = connect()
+    created = []
+    for _ in range(args.count):
+        cmd = ["python3", str(ORCHESTRATOR), "story", "create"] + args.create_flags + [args.brief]
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if proc.returncode != 0:
+            die(f"story create failed: {proc.stderr.strip()[-300:]}")
+        # "created STORY-NNNN: <brief>" is the first output line.
+        pid = next((ln.split()[1].rstrip(":") for ln in proc.stdout.splitlines()
+                    if ln.startswith("created ")), None)
+        if not pid:
+            die(f"could not parse created project id from: {proc.stdout[:200]}")
+        _enqueue(conn, pid, args.max_attempts)
+        created.append(pid)
+        print(f"queued {pid}")
+    print(f"submitted {len(created)} job(s); run: cm-queue work --workers {min(args.count, 3)}")
+
+
+def cmd_enqueue(args):
+    conn = connect()
+    added = sum(_enqueue(conn, pid, args.max_attempts) for pid in args.project_ids)
+    print(f"enqueued {added} new job(s) ({len(args.project_ids) - added} already present)")
+
+
+def cmd_status(_args):
+    conn = connect()
+    rows = conn.execute(
+        "SELECT project_id, state, attempts, max_attempts, worker, error, request "
+        "FROM jobs ORDER BY CASE state WHEN 'running' THEN 0 WHEN 'queued' THEN 1 "
+        "ELSE 2 END, id").fetchall()
+    if not rows:
+        print("queue is empty")
+        return
+    counts = {}
+    mark = {"done": "✓", "needs_human": "⚠", "failed": "✗", "running": "…", "queued": "·"}
+    for pid, state, att, maxa, worker, error, request in rows:
+        counts[state] = counts.get(state, 0) + 1
+        line = f"  {mark.get(state, '?')} {pid:<12} {state:<12} {att}/{maxa}"
+        if worker and state == "running":
+            line += f" [{worker}]"
+        if request:
+            line += f"  {request[:48]}"
+        if error and state in ("failed", "queued"):
+            line += f"  — {error[:60]}"
+        print(line)
+    print("  " + "  ".join(f"{s}={c}" for s, c in sorted(counts.items())))
+
+
+def cmd_reset(args):
+    conn = connect()
+    if args.project_ids:
+        q = "UPDATE jobs SET state='queued', attempts=0, worker=NULL, error=NULL " \
+            "WHERE project_id IN (%s)" % ",".join("?" * len(args.project_ids))
+        n = conn.execute(q, args.project_ids).rowcount
+    else:
+        n = conn.execute("UPDATE jobs SET state='queued', attempts=0, worker=NULL, "
+                         "error=NULL WHERE state IN ('failed','needs_human')").rowcount
+    print(f"reset {n} job(s) to queued")
+
+
+def cmd_clear(args):
+    conn = connect()
+    if args.done:
+        n = conn.execute("DELETE FROM jobs WHERE state IN ('done','needs_human')").rowcount
+    else:
+        n = conn.execute("DELETE FROM jobs").rowcount
+    print(f"removed {n} job(s)")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="cm-queue", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("submit", help="create N projects from a brief and enqueue them")
+    s.add_argument("brief")
+    s.add_argument("--count", type=int, default=1)
+    s.add_argument("--max-attempts", type=int, default=1)
+    # Any unrecognised flags (e.g. --engines local, --story-model …) are
+    # forwarded verbatim to `story create`; collected via parse_known_args.
+    s.set_defaults(func=cmd_submit)
+
+    e = sub.add_parser("enqueue", help="enqueue existing project ids")
+    e.add_argument("project_ids", nargs="+")
+    e.add_argument("--max-attempts", type=int, default=1)
+    e.set_defaults(func=cmd_enqueue)
+
+    w = sub.add_parser("work", help="run queued jobs with a pool of workers")
+    w.add_argument("--workers", type=int, default=2)
+    w.set_defaults(func=cmd_work)
+
+    st = sub.add_parser("status", help="show the queue")
+    st.set_defaults(func=cmd_status)
+
+    r = sub.add_parser("reset", help="re-queue failed/needs_human jobs (or named ids)")
+    r.add_argument("project_ids", nargs="*")
+    r.set_defaults(func=cmd_reset)
+
+    c = sub.add_parser("clear", help="remove jobs from the queue")
+    c.add_argument("--done", action="store_true", help="only remove finished jobs")
+    c.set_defaults(func=cmd_clear)
+
+    args, unknown = ap.parse_known_args()
+    if args.cmd == "submit":
+        args.create_flags = unknown          # forwarded to `story create`
+    elif unknown:
+        ap.error(f"unrecognized arguments: {' '.join(unknown)}")
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

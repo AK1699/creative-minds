@@ -78,6 +78,28 @@ a full narrative (`story`). The `context-analyzer` stage classifies it and
 locks user-provided elements; in `story` mode the orchestrator skips
 concepts/select-concept and the draft preserves the user's narrative.
 
+## Job queue (`bin/cm-queue`)
+
+`creative-minds` runs one project; `cm-queue` coordinates many — a persistent,
+parallel job runner (SQLite + WAL at `projects/.queue.db`, stdlib). Each job is
+one project; workers claim jobs atomically and run them via the proven
+`creative-minds story run <id>`, so every gate and retry still applies.
+Concurrency is **across** projects on purpose — two stages of the same project
+would race on its `project.json`, so a project is always run start-to-finish by
+a single worker while independent projects run in parallel. State is durable and
+resumable: jobs left `running` by a crashed session are re-queued on restart; a
+plain `failed` is retried while attempts remain, but `needs_human` (a real gate
+result) is not.
+
+```bash
+bin/cm-queue submit "a 30s story about rain" --count 5 --engines local  # create 5 + enqueue
+bin/cm-queue enqueue STORY-0007 STORY-0008        # enqueue existing projects
+bin/cm-queue work --workers 3                     # drain the queue, 3 at a time
+bin/cm-queue status                               # ✓ done / ⚠ needs_human / ✗ failed / · queued
+bin/cm-queue reset [STORY-0007 …]                 # re-queue failed/needs_human (or named)
+bin/cm-queue clear [--done]
+```
+
 ## Current phase
 
 Phase 3: full story-forge pipeline — story (gated) → entity bibles → visual
