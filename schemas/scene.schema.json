@@ -4,27 +4,67 @@
   "description": "scenes/scene-NNN.json — one scene of the continuous visual sequence. References bible entries by id; never reinvents their attributes.",
   "type": "object",
   "required": [
-    "scene_number", "duration_seconds", "narrative_purpose", "emotional_purpose",
-    "location", "time_of_day", "weather", "characters", "animals", "objects",
-    "actions", "camera", "caption", "continuity"
+    "scene_number",
+    "duration_seconds",
+    "narrative_purpose",
+    "emotional_purpose",
+    "location",
+    "time_of_day",
+    "weather",
+    "characters",
+    "animals",
+    "objects",
+    "actions",
+    "camera",
+    "caption",
+    "continuity"
   ],
   "properties": {
-    "scene_number": { "type": "integer", "minimum": 1 },
-    "duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
-    "narrative_purpose": { "type": "string" },
-    "emotional_purpose": { "type": "string" },
-    "location": { "type": "string", "description": "Location bible id" },
-    "time_of_day": { "type": "string" },
-    "weather": { "type": "string" },
+    "scene_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "duration_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "narrative_purpose": {
+      "type": "string"
+    },
+    "emotional_purpose": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string",
+      "description": "Location bible id"
+    },
+    "time_of_day": {
+      "type": "string"
+    },
+    "weather": {
+      "type": "string"
+    },
     "characters": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "state", "expression"],
+        "required": [
+          "id",
+          "state",
+          "expression"
+        ],
         "properties": {
-          "id": { "type": "string", "description": "Character bible id" },
-          "state": { "type": "string", "description": "What they are doing / their condition in this scene" },
-          "expression": { "type": "string" }
+          "id": {
+            "type": "string",
+            "description": "Character bible id"
+          },
+          "state": {
+            "type": "string",
+            "description": "What they are doing / their condition in this scene"
+          },
+          "expression": {
+            "type": "string"
+          }
         }
       }
     },
@@ -32,10 +72,18 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "behaviour"],
+        "required": [
+          "id",
+          "behaviour"
+        ],
         "properties": {
-          "id": { "type": "string", "description": "Animal bible id" },
-          "behaviour": { "type": "string" }
+          "id": {
+            "type": "string",
+            "description": "Animal bible id"
+          },
+          "behaviour": {
+            "type": "string"
+          }
         }
       }
     },
@@ -43,31 +91,94 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "state"],
+        "required": [
+          "id",
+          "state"
+        ],
         "properties": {
-          "id": { "type": "string", "description": "Object bible id" },
-          "state": { "type": "string", "description": "Condition/placement in this scene, consistent with the bible's state_changes" }
+          "id": {
+            "type": "string",
+            "description": "Object bible id"
+          },
+          "state": {
+            "type": "string",
+            "description": "Condition/placement in this scene, consistent with the bible's state_changes"
+          }
         }
       }
     },
-    "actions": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-    "camera": {
-      "type": "object",
-      "required": ["shot", "angle", "composition"],
-      "properties": {
-        "shot": { "type": "string" },
-        "angle": { "type": "string" },
-        "composition": { "type": "string" }
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
       }
     },
-    "visual_metaphor": { "type": "string" },
-    "caption": { "type": "string", "description": "May be empty — not every scene needs text" },
+    "camera": {
+      "type": "object",
+      "required": [
+        "shot",
+        "angle",
+        "composition"
+      ],
+      "properties": {
+        "shot": {
+          "type": "string"
+        },
+        "angle": {
+          "type": "string"
+        },
+        "composition": {
+          "type": "string"
+        }
+      }
+    },
+    "visual_metaphor": {
+      "type": "string"
+    },
+    "caption": {
+      "type": "string",
+      "description": "May be empty — not every scene needs text"
+    },
     "continuity": {
       "type": "object",
-      "required": ["carries_from_previous", "must_match"],
+      "required": [
+        "carries_from_previous",
+        "must_match"
+      ],
       "properties": {
-        "carries_from_previous": { "type": "string", "description": "What state this scene inherits from the previous scene" },
-        "must_match": { "type": "array", "items": { "type": "string" }, "description": "Bible attributes and prior-scene facts this scene must not contradict" }
+        "carries_from_previous": {
+          "type": "string",
+          "description": "What state this scene inherits from the previous scene"
+        },
+        "must_match": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Bible attributes and prior-scene facts this scene must not contradict"
+        }
+      }
+    },
+    "dialogue": {
+      "type": "array",
+      "description": "Optional spoken lines for this scene; empty for narration-only scenes (the default for this format). Each line is voiced by its speaker's assigned voice.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "character": {
+            "type": "string",
+            "description": "speaker's character-bible id (e.g. CHAR-1)"
+          },
+          "line": {
+            "type": "string",
+            "description": "the spoken line"
+          }
+        },
+        "required": [
+          "character",
+          "line"
+        ]
       }
     }
   }

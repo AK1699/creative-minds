@@ -542,6 +542,7 @@ def run_package(project):
             "negative_prompt": prompt["negative_prompt"],
             "caption": prompt["caption"],
             "caption_style": prompt.get("caption_style", visual_bible["caption_typography"]),
+            "dialogue": scene.get("dialogue", []),
             "aspect_ratio": prompt["aspect_ratio"],
             "camera": scene["camera"],
             "lighting": ", ".join(b for b in lighting_bits if b),
