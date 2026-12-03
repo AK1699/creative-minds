@@ -37,6 +37,83 @@ bin/creative-minds story create --engines local --story claude \
 
 ---
 
+## Setup — from scratch (one-time)
+
+Do this once per machine. Skip straight to §1 if the engines are already installed.
+
+### System tools
+```bash
+brew install ffmpeg node python@3.12 git     # ffmpeg is the one hard dependency
+# Ollama: brew install ollama   (or from ollama.com)
+```
+> The real engines run in **Python 3.12** venvs — PyTorch has no 3.13+ wheels.
+
+### The repo
+```bash
+git clone --recurse-submodules <repo-url> creative-minds
+cd creative-minds          # already a git repo with submodules? → git submodule update --init --recursive
+```
+
+### Ollama (story engine)
+```bash
+ollama serve &
+ollama pull qwen2.5:14b      # the model that reliably clears the critic gate
+```
+
+### ComfyUI (image engine) — the big one
+```bash
+git clone https://github.com/comfyanonymous/ComfyUI ~/comfyui
+cd ~/comfyui
+python3.12 -m venv venv
+./venv/bin/pip install torch torchvision torchaudio
+./venv/bin/pip install -r requirements.txt requests
+
+# custom nodes: character consistency (IP-Adapter) + anatomy detailer (Impact Pack)
+git clone https://github.com/cubiq/ComfyUI_IPAdapter_plus      custom_nodes/ComfyUI_IPAdapter_plus
+git clone https://github.com/ltdrdata/ComfyUI-Impact-Pack      custom_nodes/ComfyUI-Impact-Pack
+git clone https://github.com/ltdrdata/ComfyUI-Impact-Subpack   custom_nodes/ComfyUI-Impact-Subpack
+./venv/bin/pip install ultralytics scikit-image dill
+```
+
+ComfyUI models (via the venv's `huggingface_hub`):
+```bash
+cd ~/comfyui && ./venv/bin/python - <<'PY'
+from huggingface_hub import hf_hub_download as get
+import shutil, os
+M = "/Users/akash/comfyui/models"
+def put(repo, file, sub, name=None):
+    os.makedirs(f"{M}/{sub}", exist_ok=True)
+    shutil.copy(get(repo, file), f"{M}/{sub}/{name or os.path.basename(file)}")
+# image checkpoints
+put("stabilityai/stable-diffusion-xl-base-1.0", "sd_xl_base_1.0.safetensors", "checkpoints")
+put("RunDiffusion/Juggernaut-XL-v9", "Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors",
+    "checkpoints", "Juggernaut-XL_v9.safetensors")               # optional photoreal alt
+# IP-Adapter (character consistency) + CLIP vision
+put("h94/IP-Adapter", "sdxl_models/ip-adapter-plus_sdxl_vit-h.safetensors", "ipadapter")
+put("h94/IP-Adapter", "sdxl_models/ip-adapter-plus-face_sdxl_vit-h.safetensors", "ipadapter")
+put("h94/IP-Adapter", "models/image_encoder/model.safetensors", "clip_vision",
+    "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors")
+# detailer detectors
+put("Bingsu/adetailer", "face_yolov8m.pt", "ultralytics/bbox")
+put("Bingsu/adetailer", "hand_yolov8s.pt", "ultralytics/bbox")
+print("comfyui models ready")
+PY
+```
+
+### Forge engines (voice / music+SFX / captions / render)
+```bash
+cd /Applications/creative-minds
+# each forge has a bootstrap.sh; or install directly into its 3.12 .venv:
+voice-forge/.venv/bin/pip install kokoro soundfile         # voice
+music-forge/.venv/bin/pip install mlx-audiocraft           # music + AudioGen SFX
+video-forge/.venv/bin/pip install faster-whisper           # caption timings
+cd video-forge/remotion && npm install                     # renderer
+```
+A missing engine only fails *its* stage (with a clear "install X" message) — so
+you can set these up incrementally, and the `mock` path needs none of them.
+
+---
+
 ## 1. Prerequisites
 
 Two background services for the real local stack:

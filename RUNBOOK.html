@@ -76,6 +76,45 @@ bin/creative-minds story create --engines local \
 bin/creative-minds story create --engines local --story claude \
   --voice kokoro --music musicgen --auto "..."</code></pre>
 
+<h2>Setup — from scratch <span class="cmt">(one-time)</span></h2>
+<p>Do this once per machine. Skip to §1 if the engines are already installed. A
+missing engine only fails <i>its</i> stage, so you can set these up incrementally;
+the <code>mock</code> path needs none of them. Real engines run in <b>Python 3.12</b>
+venvs (PyTorch has no 3.13+ wheels).</p>
+<h3>System + repo + Ollama</h3>
+<pre><code>brew install ffmpeg node python@3.12 git      <span class="cmt"># ffmpeg = the one hard dependency</span>
+<span class="cmt"># Ollama: brew install ollama (or ollama.com)</span>
+
+git clone --recurse-submodules &lt;repo-url&gt; creative-minds &amp;&amp; cd creative-minds
+<span class="cmt"># already cloned? → git submodule update --init --recursive</span>
+
+ollama serve &amp; ; ollama pull qwen2.5:14b     <span class="cmt"># story model that clears the critic gate</span></code></pre>
+<h3>ComfyUI (image engine) — the big one</h3>
+<pre><code>git clone https://github.com/comfyanonymous/ComfyUI ~/comfyui &amp;&amp; cd ~/comfyui
+python3.12 -m venv venv
+./venv/bin/pip install torch torchvision torchaudio
+./venv/bin/pip install -r requirements.txt requests
+
+<span class="cmt"># custom nodes: IP-Adapter (consistency) + Impact Pack (anatomy detailer)</span>
+git clone https://github.com/cubiq/ComfyUI_IPAdapter_plus    custom_nodes/ComfyUI_IPAdapter_plus
+git clone https://github.com/ltdrdata/ComfyUI-Impact-Pack    custom_nodes/ComfyUI-Impact-Pack
+git clone https://github.com/ltdrdata/ComfyUI-Impact-Subpack custom_nodes/ComfyUI-Impact-Subpack
+./venv/bin/pip install ultralytics scikit-image dill</code></pre>
+<p>Models go under <code>~/comfyui/models/</code> — download with the venv's <code>huggingface_hub</code>:</p>
+<table>
+<tr><th>Folder</th><th>Model (HF repo → file)</th></tr>
+<tr><td><code>checkpoints/</code></td><td>SDXL base (<code>stabilityai/stable-diffusion-xl-base-1.0</code>) · optional Juggernaut (<code>RunDiffusion/Juggernaut-XL-v9</code>)</td></tr>
+<tr><td><code>ipadapter/</code></td><td><code>h94/IP-Adapter</code> → <code>ip-adapter-plus_sdxl_vit-h</code> + <code>ip-adapter-plus-face_sdxl_vit-h</code></td></tr>
+<tr><td><code>clip_vision/</code></td><td><code>h94/IP-Adapter</code> → <code>models/image_encoder/model.safetensors</code> (CLIP-ViT-H-14)</td></tr>
+<tr><td><code>ultralytics/bbox/</code></td><td><code>Bingsu/adetailer</code> → <code>face_yolov8m.pt</code> + <code>hand_yolov8s.pt</code></td></tr>
+</table>
+<div class="note">The exact one-shot download script is in <code>RUNBOOK.md</code> (§ Setup → ComfyUI models).</div>
+<h3>Forge engines</h3>
+<pre><code>voice-forge/.venv/bin/pip install kokoro soundfile     <span class="cmt"># voice</span>
+music-forge/.venv/bin/pip install mlx-audiocraft       <span class="cmt"># music + AudioGen SFX</span>
+video-forge/.venv/bin/pip install faster-whisper       <span class="cmt"># caption timings</span>
+cd video-forge/remotion &amp;&amp; npm install                  <span class="cmt"># renderer</span></code></pre>
+
 <h2><span class="n">1.</span> Prerequisites <span class="cmt">(two services for the real stack)</span></h2>
 <pre><code><span class="cmt"># Story brain — local LLM (skip if using --story claude)</span>
 ollama serve &amp;
