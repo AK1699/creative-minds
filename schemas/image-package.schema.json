@@ -104,6 +104,13 @@
                 "line"
               ]
             }
+          },
+          "sound_effects": {
+            "type": "array",
+            "description": "Optional short sound-effect cues for this scene (e.g. 'rotary phone ringing', 'soft footsteps on wood'). Each is generated and mixed under the narration/music. Empty when the scene needs none.",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
