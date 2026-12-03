@@ -99,6 +99,35 @@ bin/cm-queue status                  # ✓ done / ⚠ needs_human / ✗ failed /
 Concurrency is across projects (same-project stages race on `project.json`).
 Keep image concurrency to 1 — ComfyUI serialises and 24 GB is tight.
 
+### The four ways to vary a run
+1. **By fidelity** (how real) — `--engines mock | local | real`, or `--story
+   claude` for Claude writing + local media.
+2. **By input** (how much you give it) — `--auto` / `--idea` / `--story`.
+3. **One-shot vs staged** — `--auto` runs everything; omit it to `create` then
+   `run` / `run-stage` yourself.
+4. **One vs many** — a single `story create`, or `cm-queue` for batches.
+
+### Recipes — copy-paste
+
+```bash
+# "Quick draft to check it works" — offline, dummy media, minutes
+bin/creative-minds story create --engines mock --auto "a quiet story about rain"
+
+# "Polished real local video, best quality" (the tuned watercolour stack)
+export COMFYUI_CKPT="sd_xl_base_1.0.safetensors" COMFYUI_PIXELS=524288 CM_STAGE_TIMEOUT=5400
+bin/creative-minds story create --engines local --story-model qwen2.5:14b \
+  --voice kokoro --music musicgen --auto "<your brief>"
+
+# "Fast real video" — photoreal checkpoint, skip the slow anatomy detailer
+export COMFYUI_CKPT="Juggernaut-XL_v9.safetensors" COMFYUI_DETAILER=0
+bin/creative-minds story create --engines local --story claude \
+  --voice kokoro --music musicgen --auto "<your brief>"
+
+# "Develop my premise" / "complete my story"
+bin/creative-minds story create --engines local --idea "a girl keeps leaving an umbrella at a bus stop"
+bin/creative-minds story create --engines local --story "Maya finds her father's old watch. <full narrative>"
+```
+
 ---
 
 ## 3. Choosing engines
@@ -121,6 +150,24 @@ need a bigger GPU and don't run here.
 **Mix individual engines:** `--story --story-model --image --voice --music
 --clip --renderer --captions`. An engine that isn't installed fails **only its
 stage**, at run time, with a clear "install X" message.
+
+### All flags (cheatsheet)
+| Flag | What | Common values |
+|---|---|---|
+| `--engines` | preset (sets all engines at once) | `mock` · `local` · `real` |
+| `--story` | story/script engine | `ollama` · `claude` · `mock` |
+| `--story-model` | ollama model tag | `qwen2.5:14b` (best) · `llama3.1` (fast) |
+| `--image` | image engine | `comfyui` · `flux` · `mock` |
+| `--voice` | voice engine | `kokoro` · `mock` |
+| `--music` | music engine | `musicgen` · `mock` |
+| `--clip` | per-scene clip source | `still` · `mock` |
+| `--renderer` | final assembler | `remotion` · `ffmpeg` |
+| `--captions` | caption timing | `whisper` · `mock` |
+| `--style <slug>` | art style | `bin/creative-minds styles` to browse |
+| `--auto` / `--idea` / `--story` | input mode | brief / premise / full narrative |
+
+Individual flags override whatever `--engines` set, so
+`--engines local --music musicgen` = the `local` preset with real music.
 
 ### Verified engine status (M4 / 24 GB)
 - ✅ **ollama** (story) — fully Claude-free; `--story-model qwen2.5:14b`

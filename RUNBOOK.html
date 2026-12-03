@@ -110,6 +110,30 @@ bin/creative-minds story run STORY-00NN</code></pre>
 <pre><code>bin/cm-queue submit "a 30s story about rain" --count 5 --engines local
 bin/cm-queue work --workers 2        <span class="cmt"># across projects; one IMAGE job at a time</span>
 bin/cm-queue status</code></pre>
+<h3>The four ways to vary a run</h3>
+<table>
+<tr><td><b>Fidelity</b></td><td><code>--engines mock | local | real</code>, or <code>--story claude</code> for Claude writing + local media</td></tr>
+<tr><td><b>Input</b></td><td><code>--auto</code> (brief) · <code>--idea</code> (premise) · <code>--story</code> (full narrative)</td></tr>
+<tr><td><b>One-shot vs staged</b></td><td><code>--auto</code> runs everything; omit it to <code>create</code> then <code>run</code>/<code>run-stage</code> yourself</td></tr>
+<tr><td><b>One vs many</b></td><td>a single <code>story create</code>, or <code>cm-queue</code> for batches</td></tr>
+</table>
+<h3>Recipes — copy-paste</h3>
+<pre><code><span class="cmt"># Quick draft to check it works — offline, dummy media, minutes</span>
+bin/creative-minds story create --engines mock --auto "a quiet story about rain"
+
+<span class="cmt"># Polished real local video, best quality (the tuned watercolour stack)</span>
+export COMFYUI_CKPT="sd_xl_base_1.0.safetensors" COMFYUI_PIXELS=524288 CM_STAGE_TIMEOUT=5400
+bin/creative-minds story create --engines local --story-model qwen2.5:14b \
+  --voice kokoro --music musicgen --auto "&lt;your brief&gt;"
+
+<span class="cmt"># Fast real video — photoreal checkpoint, skip the slow anatomy detailer</span>
+export COMFYUI_CKPT="Juggernaut-XL_v9.safetensors" COMFYUI_DETAILER=0
+bin/creative-minds story create --engines local --story claude \
+  --voice kokoro --music musicgen --auto "&lt;your brief&gt;"
+
+<span class="cmt"># Develop my premise / complete my story</span>
+bin/creative-minds story create --engines local --idea "a girl keeps leaving an umbrella at a bus stop"
+bin/creative-minds story create --engines local --story "Maya finds her father's old watch. &lt;full narrative&gt;"</code></pre>
 
 <h2><span class="n">3.</span> Choosing engines</h2>
 <p><code>bin/creative-minds providers</code> lists everything. Presets = <code>--engines &lt;name&gt;</code>:</p>
@@ -120,6 +144,19 @@ bin/cm-queue status</code></pre>
 <tr><td><code>real</code></td><td>ollama</td><td>comfyui</td><td>qwen3*</td><td>acestep*</td><td>remotion</td><td>whisper</td></tr>
 </table>
 <p class="cmt">* On this box override to <code>--voice kokoro --music musicgen</code>. <code>acestep</code>/<code>wan</code> need a bigger GPU.</p>
+<h3>All flags (cheatsheet)</h3>
+<table>
+<tr><th>Flag</th><th>What</th><th>Common values</th></tr>
+<tr><td><code>--engines</code></td><td>preset (all engines at once)</td><td><code>mock</code> · <code>local</code> · <code>real</code></td></tr>
+<tr><td><code>--story</code></td><td>story/script engine</td><td><code>ollama</code> · <code>claude</code> · <code>mock</code></td></tr>
+<tr><td><code>--story-model</code></td><td>ollama model tag</td><td><code>qwen2.5:14b</code> (best) · <code>llama3.1</code> (fast)</td></tr>
+<tr><td><code>--image</code></td><td>image engine</td><td><code>comfyui</code> · <code>flux</code> · <code>mock</code></td></tr>
+<tr><td><code>--voice</code> / <code>--music</code></td><td>audio engines</td><td><code>kokoro</code> / <code>musicgen</code> · <code>mock</code></td></tr>
+<tr><td><code>--clip</code> / <code>--renderer</code> / <code>--captions</code></td><td>video</td><td><code>still</code> / <code>remotion</code> / <code>whisper</code></td></tr>
+<tr><td><code>--style &lt;slug&gt;</code></td><td>art style</td><td><code>bin/creative-minds styles</code> to browse</td></tr>
+<tr><td><code>--auto</code> / <code>--idea</code> / <code>--story</code></td><td>input mode</td><td>brief / premise / full narrative</td></tr>
+</table>
+<p class="cmt">Individual flags override <code>--engines</code>, so <code>--engines local --music musicgen</code> = the local preset with real music.</p>
 <h3>Verified engine status (M4 / 24 GB)</h3>
 <table>
 <tr><td>✅ <b>ollama</b> (story)</td><td>Claude-free; <code>qwen2.5:14b</code> reliable, <code>llama3.1</code> faster but may stall at the critic gate</td></tr>
