@@ -97,6 +97,10 @@
                 "line": {
                   "type": "string",
                   "description": "the spoken line"
+                },
+                "gender": {
+                  "type": "string",
+                  "description": "speaker gender ('female'/'male'), filled from the character bible for voice selection"
                 }
               },
               "required": [

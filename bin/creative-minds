@@ -542,7 +542,11 @@ def run_package(project):
             "negative_prompt": prompt["negative_prompt"],
             "caption": prompt["caption"],
             "caption_style": prompt.get("caption_style", visual_bible["caption_typography"]),
-            "dialogue": scene.get("dialogue", []),
+            "dialogue": [
+                {"character": d["character"], "line": d["line"],
+                 "gender": chars.get(d["character"], {}).get("gender", "")}
+                for d in scene.get("dialogue", [])
+            ],
             "sound_effects": scene.get("sound_effects", []),
             "aspect_ratio": prompt["aspect_ratio"],
             "camera": scene["camera"],
